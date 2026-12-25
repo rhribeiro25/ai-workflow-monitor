@@ -1,0 +1,5 @@
+interface:
+  display_name: "Technical Refinement"
+  short_description: "Turn approved stories into build-ready specifications"
+  default_prompt: "Use $technical-refinement to produce an implementation-ready specification for this story."
+

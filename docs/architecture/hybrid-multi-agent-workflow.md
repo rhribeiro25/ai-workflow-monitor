@@ -359,6 +359,27 @@ Unrecoverable policy/system failure -> FAILED
 - The Checkers role executes commands and collects evidence; it does not rewrite product code or weaken tests.
 - Role names do not dictate implementation class names or require a microservice per role.
 
+Repository installation:
+
+| Responsibility | Custom agent | Primary project skill |
+|---|---|---|
+| Workflow coordination | `workflow_manager` | `$hybrid-workflow-orchestration` |
+| Product discovery and acceptance | `product_owner` | `$product-discovery`, `$product-acceptance` |
+| Business analysis | `business_analyst` | `$business-analysis` |
+| Technical refinement | `technical_refiner` | `$technical-refinement` |
+| API contract | `openapi_designer` | `$contract-first-openapi` |
+| Hexagonal/DDD/SOLID/pattern architecture | `architecture_agent` | `$architecture-governance` |
+| Kotlin implementation | `kotlin_developer` | `$kotlin-tdd-implementation` |
+| Unit testing | `unit_test_engineer` | `$test-engineering` |
+| Integration/contract testing | `integration_test_engineer` | `$test-engineering` |
+| Architecture testing | `architecture_test_engineer` | `$test-engineering` |
+| Deterministic checkers | `checkers` | `$deterministic-quality-gates` |
+| Quality review | `aria` | Review profile plus applicable test skills |
+| Architecture review | `yuki` | Review profile plus architecture skills |
+| Security review | `sofia` | Review profile plus installed security skills |
+
+Project skills are stored in `.agents/skills/`; custom agent profiles are stored in `.codex/agents/`. Agent profiles inherit the parent session’s sandbox and approvals, so read-only reviewer behavior is a workflow policy and not a separate filesystem sandbox.
+
 ### 9.2 Manager Agent
 
 **Accountable for:** workflow coordination and policy enforcement.

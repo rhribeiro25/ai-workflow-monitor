@@ -1,0 +1,5 @@
+interface:
+  display_name: "Product Acceptance"
+  short_description: "Independently accept or reject completed delivery"
+  default_prompt: "Use $product-acceptance to validate this implementation and create the acceptance report."
+

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Contract-First OpenAPI"
+  short_description: "Design and validate APIs before implementation"
+  default_prompt: "Use $contract-first-openapi to define the API contract for this approved behavior."
+

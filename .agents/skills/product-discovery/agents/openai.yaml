@@ -1,0 +1,5 @@
+interface:
+  display_name: "Product Discovery"
+  short_description: "Create outcome-focused, testable product stories"
+  default_prompt: "Use $product-discovery to create a product-ready story from this request."
+

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Test Engineering"
+  short_description: "Build deterministic tests at the right boundary"
+  default_prompt: "Use $test-engineering to design the appropriate tests for this behavior and risk."
+

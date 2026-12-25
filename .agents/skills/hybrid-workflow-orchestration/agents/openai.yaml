@@ -1,0 +1,5 @@
+interface:
+  display_name: "Hybrid Workflow Orchestration"
+  short_description: "Coordinate the complete engineering workflow"
+  default_prompt: "Use $hybrid-workflow-orchestration to plan and coordinate this task through acceptance."
+

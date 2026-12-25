@@ -1,0 +1,15 @@
+# Repository-scoped Codex defaults. Codex loads this file only after the project
+# is trusted. Keep credentials and user-specific MCP configuration out of Git.
+
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+web_search = "cached"
+
+[features]
+hooks = true
+
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 3
+
+

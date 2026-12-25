@@ -1,0 +1,5 @@
+interface:
+  display_name: "Deterministic Quality Gates"
+  short_description: "Run and report evidence-backed engineering gates"
+  default_prompt: "Use $deterministic-quality-gates to validate this worktree and report exact results."
+

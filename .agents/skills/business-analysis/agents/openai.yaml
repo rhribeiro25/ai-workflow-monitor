@@ -1,0 +1,5 @@
+interface:
+  display_name: "Business Analysis"
+  short_description: "Clarify rules, flows, edge cases, and ambiguity"
+  default_prompt: "Use $business-analysis to formalize the requirements and identify unresolved business questions."
+

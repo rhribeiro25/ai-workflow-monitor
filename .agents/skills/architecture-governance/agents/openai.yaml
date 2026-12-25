@@ -1,0 +1,5 @@
+interface:
+  display_name: "Architecture Governance"
+  short_description: "Protect domain boundaries and design quality"
+  default_prompt: "Use $architecture-governance to design or assess the architecture for this change."
+

@@ -1,0 +1,642 @@
+[workflow]
+id = "ai-workflow-monitor-software-delivery"
+version = 1
+status = "active"
+architecture_document = "docs/architecture/hybrid-multi-agent-workflow.md"
+manager_agent = "workflow_manager"
+final_acceptance_agent = "product_owner"
+max_concurrent_tasks = 3
+maximum_correction_attempts = 10
+minimum_line_coverage = 95
+fail_closed = true
+provider = "CODEX"
+
+[paths]
+stories = "docs/stories"
+refinements = "docs/refinement"
+contracts = "docs/contracts"
+architecture_decisions = "docs/architecture/decisions"
+acceptance_reports = "docs/reports/{task_id}/{workflow_execution_id}/acceptance-report.md"
+runtime_evidence = "build/ai-workflow/{workflow_execution_id}"
+
+[triggers.create_story]
+syntax = 'create story for "docs/stories/<file-name>.md"'
+flow = "create_story"
+idempotency_scope = "request-and-target-path"
+target_pattern = '^docs/stories/[a-z0-9][a-z0-9-]*\.md$'
+existing_target = "block-and-request-refine-or-replace-decision"
+
+[triggers.refine]
+syntax = "refine <reference>"
+flow = "refine"
+idempotency_scope = "request-and-reference-version"
+
+[triggers.implement]
+syntax = "implement <task-id> [additional-task-ids]"
+flow = "implement"
+idempotency_scope = "request-task-set-and-revision"
+
+[flows.create_story]
+stages = [
+  "request_intake",
+  "product_discovery",
+  "business_analysis",
+  "story_publish",
+]
+
+[flows.refine]
+stages = [
+  "request_intake",
+  "product_discovery",
+  "business_analysis",
+  "technical_refinement",
+  "architecture_definition",
+  "openapi_contract",
+]
+
+[flows.implement]
+stages = [
+  "request_intake",
+  "product_discovery",
+  "business_analysis",
+  "technical_refinement",
+  "architecture_definition",
+  "openapi_contract",
+  "execution_plan",
+  "worktree_allocation",
+  "unit_test_red",
+  "integration_test_red",
+  "architecture_test_red",
+  "implementation_green",
+  "refactor",
+  "quality_gates",
+  "aria_quality_review",
+  "yuki_architecture_review",
+  "sofia_security_review",
+  "finding_triage",
+  "correction",
+  "revalidation",
+  "product_acceptance",
+  "acceptance_report",
+  "pull_request_readiness",
+  "cicd",
+]
+
+[[stages]]
+id = "request_intake"
+name = "Request intake and dependency planning"
+agent = "workflow_manager"
+skill = "hybrid-workflow-orchestration"
+mode = "hierarchical"
+depends_on = []
+condition = "always"
+mandatory = true
+outputs = ["request-id", "task-set", "dependency-graph", "initial-state"]
+
+[[stages]]
+id = "product_discovery"
+name = "Product discovery"
+agent = "product_owner"
+skill = "product-discovery"
+mode = "sequential"
+depends_on = ["request_intake"]
+condition = "story-missing-unapproved-or-create-story-trigger"
+mandatory = true
+outputs = ["product-outcome", "scope", "acceptance-criteria", "success-measures"]
+
+[[stages]]
+id = "business_analysis"
+name = "Business analysis"
+agent = "business_analyst"
+skill = "business-analysis"
+mode = "sequential"
+depends_on = ["product_discovery"]
+condition = "requirements-new-ambiguous-or-changed"
+mandatory = true
+outputs = ["business-rules", "process-flows", "edge-cases", "traceability"]
+
+[[stages]]
+id = "story_publish"
+name = "Story publication"
+agent = "product_owner"
+skill = "product-discovery"
+mode = "sequential"
+depends_on = ["business_analysis"]
+condition = "create-story-trigger"
+mandatory = true
+outputs = ["docs/stories/<file-name>.md", "docs-index-update"]
+
+[[stages]]
+id = "technical_refinement"
+name = "Technical refinement"
+agent = "technical_refiner"
+skill = "technical-refinement"
+mode = "sequential"
+depends_on = ["business_analysis"]
+condition = "refinement-missing-stale-or-refine-trigger"
+mandatory = true
+outputs = ["technical-specification", "implementation-slices", "test-strategy", "risk-register"]
+
+[[stages]]
+id = "architecture_definition"
+name = "Architecture definition"
+agent = "architecture_agent"
+skill = "architecture-governance"
+mode = "sequential"
+depends_on = ["technical_refinement"]
+condition = "architecture-impact-or-refine-trigger"
+mandatory = true
+outputs = ["architecture-decisions", "ports-and-adapters", "domain-invariants", "architecture-test-plan"]
+
+[[stages]]
+id = "openapi_contract"
+name = "Contract-first OpenAPI"
+agent = "openapi_designer"
+skill = "contract-first-openapi"
+mode = "sequential"
+depends_on = ["architecture_definition"]
+condition = "http-api-impact"
+mandatory = false
+outputs = ["openapi-contract", "compatibility-result", "contract-test-plan"]
+
+[[stages]]
+id = "execution_plan"
+name = "Work-item plan and ownership"
+agent = "workflow_manager"
+skill = "hybrid-workflow-orchestration"
+mode = "hierarchical"
+depends_on = ["architecture_definition", "openapi_contract"]
+condition = "implement-trigger"
+mandatory = true
+outputs = ["work-items", "owners", "dependency-order", "integration-order", "resource-plan"]
+
+[[stages]]
+id = "worktree_allocation"
+name = "Git worktree and resource allocation"
+agent = "workflow_manager"
+skill = "hybrid-workflow-orchestration"
+mode = "deterministic"
+depends_on = ["execution_plan"]
+condition = "implement-trigger"
+mandatory = true
+outputs = ["branch", "worktree", "lease", "ports", "containers", "database-resources"]
+
+[[stages]]
+id = "unit_test_red"
+name = "Unit test RED"
+agent = "unit_test_engineer"
+skill = "test-engineering"
+mode = "parallel"
+parallel_group = "tdd-red"
+depends_on = ["worktree_allocation"]
+condition = "unit-behavior-present"
+mandatory = true
+outputs = ["failing-unit-tests", "red-evidence"]
+
+[[stages]]
+id = "integration_test_red"
+name = "Integration and contract test RED"
+agent = "integration_test_engineer"
+skill = "test-engineering"
+mode = "parallel"
+parallel_group = "tdd-red"
+depends_on = ["worktree_allocation"]
+condition = "integration-boundary-present"
+mandatory = false
+outputs = ["failing-integration-tests", "integration-red-evidence"]
+
+[[stages]]
+id = "architecture_test_red"
+name = "Architecture test RED"
+agent = "architecture_test_engineer"
+skill = "test-engineering"
+mode = "parallel"
+parallel_group = "tdd-red"
+depends_on = ["worktree_allocation"]
+condition = "architecture-rule-added-or-changed"
+mandatory = false
+outputs = ["failing-archunit-tests", "architecture-red-evidence"]
+
+[[stages]]
+id = "implementation_green"
+name = "Kotlin implementation GREEN"
+agent = "kotlin_developer"
+skill = "kotlin-tdd-implementation"
+mode = "sequential"
+depends_on = ["unit_test_red", "integration_test_red", "architecture_test_red"]
+condition = "implement-trigger"
+mandatory = true
+outputs = ["minimal-implementation", "green-evidence"]
+
+[[stages]]
+id = "refactor"
+name = "Behavior-preserving refactor"
+agent = "kotlin_developer"
+skill = "kotlin-tdd-implementation"
+mode = "sequential"
+depends_on = ["implementation_green"]
+condition = "green-tests-confirmed"
+mandatory = true
+outputs = ["refactored-change-set", "regression-evidence"]
+
+[[stages]]
+id = "quality_gates"
+name = "Deterministic quality gates"
+agent = "checkers"
+skill = "deterministic-quality-gates"
+mode = "deterministic"
+depends_on = ["refactor"]
+condition = "always"
+mandatory = true
+read_only = true
+outputs = ["gate-results", "tool-evidence", "blocking-failures"]
+
+[[stages]]
+id = "aria_quality_review"
+name = "Aria independent quality review"
+agent = "aria"
+skill = "test-engineering"
+mode = "parallel"
+parallel_group = "independent-reviews"
+depends_on = ["quality_gates"]
+condition = "mandatory-gates-passed"
+mandatory = true
+read_only = true
+outputs = ["quality-findings", "quality-review-decision"]
+
+[[stages]]
+id = "yuki_architecture_review"
+name = "Yuki independent architecture review"
+agent = "yuki"
+skill = "architecture-governance"
+mode = "parallel"
+parallel_group = "independent-reviews"
+depends_on = ["quality_gates"]
+condition = "mandatory-gates-passed"
+mandatory = true
+read_only = true
+outputs = ["architecture-findings", "architecture-review-decision"]
+
+[[stages]]
+id = "sofia_security_review"
+name = "Sofia independent security review"
+agent = "sofia"
+skill = "architecture-governance"
+mode = "parallel"
+parallel_group = "independent-reviews"
+depends_on = ["quality_gates"]
+condition = "mandatory-gates-passed"
+mandatory = true
+read_only = true
+outputs = ["security-findings", "security-review-decision"]
+
+[[stages]]
+id = "finding_triage"
+name = "Finding consolidation and ownership"
+agent = "workflow_manager"
+skill = "hybrid-workflow-orchestration"
+mode = "hierarchical"
+depends_on = ["aria_quality_review", "yuki_architecture_review", "sofia_security_review"]
+condition = "always"
+mandatory = true
+outputs = ["finding-register", "finding-owners", "blocking-finding-status"]
+
+[[stages]]
+id = "correction"
+name = "Direct finding-owner correction"
+agent = "kotlin_developer"
+skill = "kotlin-tdd-implementation"
+mode = "handoff"
+depends_on = ["finding_triage"]
+condition = "open-blocking-or-accepted-corrective-findings"
+mandatory = false
+maximum_attempts = 10
+outputs = ["corrected-change-set", "correction-evidence", "finding-dispositions"]
+
+[[stages]]
+id = "revalidation"
+name = "Correction revalidation"
+agent = "checkers"
+skill = "deterministic-quality-gates"
+mode = "deterministic"
+depends_on = ["correction"]
+condition = "correction-executed"
+mandatory = false
+read_only = true
+outputs = ["new-gate-results", "reviewer-revalidation-results"]
+
+[[stages]]
+id = "product_acceptance"
+name = "Independent Product Owner acceptance"
+agent = "product_owner"
+skill = "product-acceptance"
+mode = "sequential"
+depends_on = ["finding_triage", "revalidation"]
+condition = "all-mandatory-gates-and-reviews-pass"
+mandatory = true
+read_only = true
+outputs = ["acceptance-scenarios", "acceptance-decision"]
+
+[[stages]]
+id = "acceptance_report"
+name = "Final Markdown acceptance report"
+agent = "product_owner"
+skill = "product-acceptance"
+mode = "sequential"
+depends_on = ["product_acceptance"]
+condition = "acceptance-evaluated"
+mandatory = true
+outputs = ["docs/reports/<task-id>/<workflow-execution-id>/acceptance-report.md"]
+
+[[stages]]
+id = "pull_request_readiness"
+name = "Pull request readiness"
+agent = "workflow_manager"
+skill = "hybrid-workflow-orchestration"
+mode = "deterministic"
+depends_on = ["acceptance_report"]
+condition = "acceptance-approved"
+mandatory = true
+outputs = ["pull-request-evidence-bundle", "ready-for-pr"]
+
+[[stages]]
+id = "cicd"
+name = "CI/CD validation"
+agent = "checkers"
+skill = "deterministic-quality-gates"
+mode = "deterministic"
+depends_on = ["pull_request_readiness"]
+condition = "ci-configured"
+mandatory = true
+read_only = true
+outputs = ["ci-results", "delivery-readiness"]
+
+[state_machine]
+initial = "RECEIVED"
+terminal = ["COMPLETED", "REJECTED", "CANCELLED", "FAILED"]
+
+[[state_machine.transitions]]
+from = "RECEIVED"
+to = ["PLANNING", "CANCELLED"]
+
+[[state_machine.transitions]]
+from = "PLANNING"
+to = ["READY", "BLOCKED", "FAILED", "CANCELLED"]
+
+[[state_machine.transitions]]
+from = "READY"
+to = ["RUNNING", "BLOCKED", "CANCELLED"]
+
+[[state_machine.transitions]]
+from = "RUNNING"
+to = ["VALIDATING", "BLOCKED", "FAILED", "CANCELLED"]
+
+[[state_machine.transitions]]
+from = "VALIDATING"
+to = ["REVIEWING", "BLOCKED", "FAILED", "CANCELLED"]
+
+[[state_machine.transitions]]
+from = "REVIEWING"
+to = ["ACCEPTING", "BLOCKED", "FAILED", "CANCELLED"]
+
+[[state_machine.transitions]]
+from = "ACCEPTING"
+to = ["COMPLETED", "REJECTED", "BLOCKED", "CANCELLED"]
+
+[[state_machine.transitions]]
+from = "BLOCKED"
+to = ["RUNNING", "FAILED", "CANCELLED"]
+
+[review_policy]
+required_agents = ["aria", "yuki", "sofia"]
+parallel_group = "independent-reviews"
+independent_initial_findings = true
+blocking_severities = ["BLOCKER", "HIGH"]
+allowed_dispositions = ["OPEN", "ACCEPTED", "FIXED", "REJECTED_WITH_REASON", "RISK_ACCEPTED"]
+
+[acceptance_policy]
+agent = "product_owner"
+allowed_decisions = ["APPROVED", "REJECTED", "BLOCKED"]
+completion_requires = [
+  "APPROVED",
+  "all-mandatory-gates-passed",
+  "all-required-reviews-complete",
+  "no-unresolved-blocking-findings",
+  "acceptance-report-created",
+]
+
+[correction_policy]
+maximum_automated_attempts = 10
+preserve_previous_evidence = true
+repeat_without_new_evidence = "escalate"
+scope_expansion = "human-approval"
+eleventh_attempt = "human-approval"
+
+[worktree_policy]
+required_for_modifying_work_items = true
+branch_pattern = "story/<task-id>-<slice-name>"
+worktree_pattern = "../ai-workflow-monitor-<task-id>-<slice-name>"
+exclusive_lease = true
+shared_build_directories = false
+shared_ports = false
+shared_container_names = false
+cleanup = "after-integration-or-explicit-recoverable-abandonment"
+
+[permission_policy]
+implementation_scope = "assigned-repository-worktree"
+implementation_access = ["read", "write", "create", "delete", "execute-repository-commands"]
+reviewer_policy = "read-only-by-workflow"
+checker_policy = "read-only-no-policy-or-test-modification"
+outside_repository = "human-approval"
+protected_branch_or_force_push = "human-approval"
+production_or_deployment = "human-approval"
+destructive_data_operation = "human-approval"
+secret_access = "human-approval"
+security_exception = "human-approval"
+scope_expansion = "human-approval"
+
+[[approvals]]
+id = "material-architecture-change"
+required_for = "architecture-change-outside-approved-decisions"
+approver = "human"
+
+[[approvals]]
+id = "breaking-api-change"
+required_for = "breaking-public-api-contract"
+approver = "human"
+
+[[approvals]]
+id = "destructive-data-change"
+required_for = "destructive-or-irreversible-database-or-data-operation"
+approver = "human"
+
+[[approvals]]
+id = "production-change"
+required_for = "production-infrastructure-or-deployment"
+approver = "human"
+
+[[approvals]]
+id = "security-sensitive-decision"
+required_for = "security-sensitive-change-permission-or-exception"
+approver = "human"
+
+[[approvals]]
+id = "business-ambiguity"
+required_for = "unresolved-ambiguity-changing-outcome-or-scope"
+approver = "human"
+
+[[approvals]]
+id = "scope-expansion"
+required_for = "work-outside-approved-task-scope"
+approver = "human"
+
+[[approvals]]
+id = "risk-acceptance"
+required_for = "blocking-finding-or-failed-gate-exception"
+approver = "human"
+
+[[quality_gates]]
+id = "workflow-configuration"
+command = "python3 .ai-workflow/scripts/validate_workflow.py"
+mandatory = true
+availability = "configured"
+evidence = ["exit-code", "stdout"]
+
+[[quality_gates]]
+id = "build"
+command = "./gradlew assemble"
+mandatory = true
+availability = "configured"
+evidence = ["exit-code", "build-log"]
+
+[[quality_gates]]
+id = "unit-tests"
+command = "./gradlew test"
+mandatory = true
+availability = "configured"
+evidence = ["exit-code", "junit-xml", "html-report"]
+
+[[quality_gates]]
+id = "integration-tests"
+command = "./gradlew integrationTest"
+mandatory = true
+condition = "integration-boundary-present"
+availability = "planned-task-must-exist-before-applicable-delivery"
+evidence = ["exit-code", "junit-xml", "container-log"]
+
+[[quality_gates]]
+id = "architecture-tests"
+command = "./gradlew archTest"
+mandatory = true
+condition = "domain-or-architecture-code-present"
+availability = "planned-task-must-exist-before-applicable-delivery"
+evidence = ["exit-code", "junit-xml", "archunit-report"]
+
+[[quality_gates]]
+id = "coverage"
+command = "./gradlew koverVerify"
+mandatory = true
+threshold = 95
+availability = "planned-task-must-exist-before-delivery"
+evidence = ["exit-code", "coverage-xml", "coverage-html"]
+
+[[quality_gates]]
+id = "static-analysis"
+command = "./gradlew detekt"
+mandatory = true
+availability = "planned-task-must-exist-before-delivery"
+evidence = ["exit-code", "detekt-report"]
+
+[[quality_gates]]
+id = "security"
+command = "./gradlew dependencyCheckAnalyze"
+mandatory = true
+availability = "planned-task-must-exist-before-delivery"
+evidence = ["exit-code", "dependency-report", "secret-scan-report"]
+
+[[quality_gates]]
+id = "openapi-contract"
+command = "./gradlew openapiValidate"
+mandatory = true
+condition = "http-api-impact"
+availability = "planned-task-must-exist-before-applicable-delivery"
+evidence = ["exit-code", "lint-report", "compatibility-report", "conformance-report"]
+
+[[quality_gates]]
+id = "database-migration"
+command = "./gradlew migrationTest"
+mandatory = true
+condition = "database-migration-present"
+availability = "planned-task-must-exist-before-applicable-delivery"
+evidence = ["exit-code", "migration-test-report"]
+
+[[quality_gates]]
+id = "documentation"
+command = "git diff --check"
+mandatory = true
+availability = "configured"
+evidence = ["exit-code"]
+
+[evidence_contract]
+required_fields = [
+  "workflow_execution_id",
+  "task_id",
+  "work_item_id",
+  "attempt_id",
+  "agent_execution_id",
+  "worktree",
+  "revision",
+  "command",
+  "tool_version",
+  "started_at",
+  "completed_at",
+  "exit_status",
+  "artifact_references",
+]
+retain_failed_attempts = true
+exclude = ["credentials", "environment-values", "prompt-bodies", "response-bodies", "raw-tool-output-by-default"]
+
+[handoff_contract]
+required_fields = [
+  "source_role",
+  "target_role",
+  "workflow_execution_id",
+  "task_id",
+  "work_item_id",
+  "reason",
+  "context_summary",
+  "artifact_references",
+  "finding_or_decision",
+  "ownership",
+  "expected_output",
+  "exit_criteria",
+]
+
+[finding_contract]
+required_fields = [
+  "finding_id",
+  "reviewer",
+  "review_execution_id",
+  "severity",
+  "affected_requirement_or_rule",
+  "location",
+  "evidence",
+  "impact",
+  "recommended_outcome",
+  "responsible_owner",
+  "disposition",
+  "revalidation_result",
+]
+severities = ["BLOCKER", "HIGH", "MEDIUM", "LOW", "NOTE"]
+
+[monitoring]
+publish_events = true
+transport = "codex-hooks-and-exec-json-to-loopback-http"
+content_type = "application/cloudevents+json"
+fallback = "bounded-append-only-jsonl-spool"
+raw_prompts = false
+raw_responses = false
+raw_tool_arguments = false
+raw_tool_output = false
+raw_environment = false
+

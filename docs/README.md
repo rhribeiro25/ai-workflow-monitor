@@ -8,6 +8,14 @@
 
 - [Hybrid Multi-Agent Workflow Architecture](architecture/hybrid-multi-agent-workflow.md)
 
+## Security and environment
+
+- [Secure AI Development Environment](security/ai-environment.md)
+
+## Workflows
+
+- [Software Delivery Workflow Configuration](workflows/software-delivery-workflow.md)
+
 ## Documentation structure
 
 ```text
@@ -20,6 +28,10 @@ docs/
 │   └── decisions/                   # Architecture decision records
 ├── refinement/                      # Technical refinements by story/task
 ├── contracts/                       # API and event-contract documentation
+├── security/
+│   └── ai-environment.md            # AI extension provenance and setup policy
+├── workflows/
+│   └── software-delivery-workflow.md
 └── reports/
     └── <task-id>/
         └── <workflow-execution-id>/

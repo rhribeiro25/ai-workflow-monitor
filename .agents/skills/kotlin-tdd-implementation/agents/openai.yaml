@@ -1,0 +1,5 @@
+interface:
+  display_name: "Kotlin TDD Implementation"
+  short_description: "Implement Kotlin behavior through verified TDD"
+  default_prompt: "Use $kotlin-tdd-implementation to implement this approved slice with TDD evidence."
+
