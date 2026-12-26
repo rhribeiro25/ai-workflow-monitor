@@ -9,10 +9,22 @@ This repository operationalizes the hybrid workflow architecture through a versi
 Start a new trusted Codex session, then use one of the documented triggers:
 
 ```text
-create story for "docs/stories/<file-name>.md"
-refine <reference>
-implement <task-id> [additional-task-ids]
+create story for "docs/specification/<file-name>.md"
+refine "docs/stories/<file-name>.md"
+implement <trigram-id>, <trigram-id> [, <trigram-id>...]
 ```
+
+`<trigram-id>` means a complete `AWM-NNN` task-card ID. The implementation list is comma-separated; whitespace around commas is allowed.
+
+| Trigger | Required input | Primary output |
+|---|---|---|
+| `create story` | `docs/specification/<file-name>.md` | `docs/stories/<file-name>.md` |
+| `refine` | `docs/stories/<file-name>.md` | `docs/kanban/<file-name>.md`, plus `docs/refinement/<file-name>.md` |
+| `implement` | One or more READY, unblocked `AWM-NNN` cards | Project files, tests, evidence, reviews, and acceptance report |
+
+The basename is invariant between input and documentation outputs. Missing sources, path traversal, basename drift, malformed or duplicate IDs, unknown cards, blocked cards, and cards outside `READY` stop the affected flow.
+
+If the trigger is syntactically valid but the source lacks a required product, architecture, security, scope, or acceptance decision, the workflow records a structured question, blocks only the affected story/task, and asks the user immediately in the active session. After the answer, it updates the source and all derived documents before resuming; silence is not approval.
 
 Invoke `$hybrid-workflow-orchestration` explicitly when you want the complete governed flow. Ordinary questions and small edits do not automatically start the delivery workflow.
 
@@ -21,8 +33,8 @@ Invoke `$hybrid-workflow-orchestration` explicitly when you want the complete go
 | Flow | Stages |
 |---|---|
 | `create_story` | Intake -> Product Owner discovery -> Business Analysis -> story publication |
-| `refine` | Intake -> discovery/clarification as needed -> technical refinement -> architecture -> conditional OpenAPI |
-| `implement` | Readiness -> work plan/worktree -> parallel RED tests -> Kotlin GREEN/refactor -> deterministic gates -> parallel Aria/Yuki/Sofia reviews -> correction/revalidation -> Product Owner acceptance/report -> PR readiness -> CI/CD |
+| `refine` | Intake -> discovery/clarification as needed -> technology selection -> technical refinement -> architecture/pattern validation -> one-hour AI work-item decomposition -> conditional OpenAPI -> sequential AWM task allocation and Kanban publication |
+| `implement` | Readiness -> Kanban/execution plan -> worktree -> parallel RED tests -> Kotlin GREEN/refactor -> deterministic gates -> parallel Aria/Yuki/Sofia reviews -> correction/revalidation -> Product Owner acceptance/report -> PR readiness -> CI/CD |
 
 Conditional stages are recorded as `NOT_APPLICABLE` with an evaluated reason. Missing mandatory evidence or tooling is `BLOCKED`.
 
@@ -31,6 +43,13 @@ Conditional stages are recorded as `NOT_APPLICABLE` with an evaluated reason. Mi
 - Maximum concurrent task executions: `3`.
 - Maximum automated correction attempts: `10`.
 - Minimum line coverage: `95%`.
+- Refinement must select and justify applicable technologies, architecture, and design patterns from requirements and repository evidence.
+- Every refinement work item has one outcome and an AI execution budget no greater than `60` minutes; the budget is a sizing guardrail rather than a completion-time guarantee.
+- Every task uses a repository-global sequential `AWM-NNN` ID beginning at `AWM-001`, allocated by `.ai-workflow/scripts/kanban.py`; IDs are never reused or manually assigned. Product artifacts use `EPIC-NNN` and `STORY-NNN` instead.
+- Cards move through BACKLOG, READY, IN_PROGRESS, VALIDATION, REVIEW, ACCEPTANCE, and DONE; CANCELLED is terminal and blocked work remains in its column with a blocker flag.
+- WIP limits are 3 for IN_PROGRESS/VALIDATION/REVIEW and 1 for ACCEPTANCE.
+- An unresolved human decision pauses only the affected branch, is recorded on its card, and is asked immediately during an active session. The answer must update authoritative documents and the card decision log before work resumes.
+- Oversized work items must be split. Uncertain work becomes a timeboxed spike of at most `60` minutes or blocks readiness.
 - Reviewers: Aria for quality, Yuki for architecture, Sofia for security.
 - Only the Product Owner can approve final acceptance.
 - Modifying work items require dedicated branches/worktrees and exclusive ownership.
@@ -40,10 +59,11 @@ Conditional stages are recorded as `NOT_APPLICABLE` with an evaluated reason. Mi
 
 ```bash
 python3 .ai-workflow/scripts/validate_workflow.py
+python3 .ai-workflow/scripts/kanban.py validate
 python3 -m unittest discover -s .ai-workflow/tests -p 'test_*.py'
 ```
 
-The validator checks agent/skill references, policy thresholds, triggers/flows, stage dependencies, cycles, parallel reviewer independence, Product Owner acceptance, state transitions, approvals, and gate contracts.
+The validator checks agent/skill references, policy thresholds, refinement outputs and one-hour work-item policy, real-time interaction policy, AWM ID policy, Kanban/WIP policy, triggers/flows, stage dependencies, cycles, parallel reviewer independence, Product Owner acceptance, state transitions, approvals, and gate contracts.
 
 ## Gate readiness
 
@@ -52,6 +72,7 @@ The workflow configures all required gates. Current Gradle task discovery shows:
 | Gate | Command | Current readiness |
 |---|---|---|
 | Workflow configuration | `python3 .ai-workflow/scripts/validate_workflow.py` | Available |
+| Kanban consistency | `python3 .ai-workflow/scripts/kanban.py validate` | Available |
 | Build | `./gradlew assemble` | Available |
 | Unit tests | `./gradlew test` | Available |
 | Documentation | `git diff --check` | Available |
@@ -69,11 +90,17 @@ Configuration does not claim unavailable tools have passed. Adding the missing G
 
 - Plans and evidence: `build/ai-workflow/<workflow-execution-id>/`
 - Product stories: `docs/stories/`
-- Technical refinements: `docs/refinement/`
+- Source specifications: `docs/specification/`
+- Technical refinements: `docs/refinement/<file-name>.md`
+- Story-level task catalogs: `docs/kanban/<file-name>.md`
 - Contracts: `docs/contracts/`
 - Architecture decisions: `docs/architecture/decisions/`
 - Acceptance reports: `docs/reports/<task-id>/<workflow-execution-id>/acceptance-report.md`
 - Reusable evidence templates: `.ai-workflow/templates/`
+- Refinement work-item template: `.ai-workflow/templates/refinement-work-item.md`
+- Kanban methodology and board: `docs/kanban/`
+- Task sequence registry: `.ai-workflow/task-sequence.toml`
+- Deterministic task/Kanban command: `.ai-workflow/scripts/kanban.py`
 
 Runtime evidence must exclude credentials, environment values, raw prompt/response bodies, and unbounded tool output.
 

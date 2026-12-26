@@ -14,6 +14,42 @@ EXPECTED_REVIEWERS = {"aria", "yuki", "sofia"}
 EXPECTED_TRIGGERS = {"create_story", "refine", "implement"}
 EXPECTED_FLOWS = {"create_story", "refine", "implement"}
 EXPECTED_TERMINAL_STATES = {"COMPLETED", "REJECTED", "CANCELLED", "FAILED"}
+EXPECTED_KANBAN_COLUMNS = [
+    "BACKLOG",
+    "READY",
+    "IN_PROGRESS",
+    "VALIDATION",
+    "REVIEW",
+    "ACCEPTANCE",
+    "DONE",
+    "CANCELLED",
+]
+EXPECTED_REFINEMENT_OUTPUTS = {
+    "technical-specification",
+    "technology-selection",
+    "architecture-blueprint",
+    "design-pattern-rationale",
+    "one-hour-ai-work-items",
+    "work-item-dependency-graph",
+    "test-strategy",
+    "risk-register",
+}
+EXPECTED_REFINEMENT_WORK_ITEM_FIELDS = {
+    "id",
+    "outcome",
+    "requirement_traceability",
+    "dependencies",
+    "owner",
+    "file_or_component_scope",
+    "technology_and_architecture_constraints",
+    "design_patterns",
+    "tdd_red_test",
+    "test_commands",
+    "acceptance_criteria",
+    "definition_of_done",
+    "ai_execution_budget_minutes",
+    "risks_and_assumptions",
+}
 
 
 def _read_toml(path: Path) -> dict[str, Any]:
@@ -169,6 +205,39 @@ def validate_workflow(path: Path, repo_root: Path) -> list[str]:
         flow = trigger.get("flow")
         if flow not in flows:
             errors.append(f"trigger '{trigger_name}' references unknown flow '{flow}'")
+
+    expected_trigger_contracts = {
+        "create_story": {
+            "syntax": 'create story for "docs/specification/<file-name>.md"',
+            "source_pattern": r"^docs/specification/[a-z0-9][a-z0-9-]*\.md$",
+            "output_template": "docs/stories/{file_name}.md",
+            "same_basename": True,
+        },
+        "refine": {
+            "syntax": 'refine "docs/stories/<file-name>.md"',
+            "source_pattern": r"^docs/stories/[a-z0-9][a-z0-9-]*\.md$",
+            "output_template": "docs/kanban/{file_name}.md",
+            "technical_output_template": "docs/refinement/{file_name}.md",
+            "same_basename": True,
+        },
+        "implement": {
+            "syntax": "implement <trigram-id>, <trigram-id> [, <trigram-id>...]",
+            "task_id_pattern": r"^AWM-\d{3,}$",
+            "trigram_id_format": "AWM-NNN",
+            "list_pattern": r"^AWM-\d{3,}(,\s*AWM-\d{3,})*$",
+            "separator": ",",
+            "minimum_tasks": 1,
+            "output": "project",
+        },
+    }
+    for trigger_name, expected_fields in expected_trigger_contracts.items():
+        trigger = triggers.get(trigger_name, {})
+        for field, expected in expected_fields.items():
+            if trigger.get(field) != expected:
+                errors.append(
+                    f"triggers.{trigger_name}.{field} must equal {expected!r}, "
+                    f"found {trigger.get(field)!r}"
+                )
     for flow_name, flow in flows.items():
         flow_stages = flow.get("stages", [])
         if not flow_stages:
@@ -176,6 +245,18 @@ def validate_workflow(path: Path, repo_root: Path) -> list[str]:
         for stage_id in flow_stages:
             if stage_id not in known_stage_ids:
                 errors.append(f"flow '{flow_name}' references unknown stage '{stage_id}'")
+    if "kanban_publish" not in flows.get("refine", {}).get("stages", []):
+        errors.append("refine flow must include kanban_publish")
+    if "kanban_publish" not in flows.get("implement", {}).get("stages", []):
+        errors.append("implement flow must include kanban_publish")
+
+    kanban_publish = stage_by_id.get("kanban_publish", {})
+    if kanban_publish.get("mode") != "deterministic":
+        errors.append("kanban_publish stage must be deterministic")
+    required_kanban_outputs = {"awm-task-ids", "kanban-cards", "kanban-board", "task-sequence"}
+    missing_kanban_outputs = required_kanban_outputs - set(kanban_publish.get("outputs", []))
+    if missing_kanban_outputs:
+        errors.append(f"kanban_publish outputs are missing: {sorted(missing_kanban_outputs)}")
 
     review_policy = data.get("review_policy", {})
     reviewers = set(review_policy.get("required_agents", []))
@@ -205,6 +286,140 @@ def validate_workflow(path: Path, repo_root: Path) -> list[str]:
     correction = data.get("correction_policy", {})
     if correction.get("maximum_automated_attempts") != 10:
         errors.append("correction_policy.maximum_automated_attempts must equal 10")
+
+    refinement = data.get("refinement_policy", {})
+    required_true_flags = {
+        "technology_selection_required",
+        "technology_evidence_required",
+        "alternative_comparison_required",
+        "architecture_selection_required",
+        "design_pattern_selection_required",
+        "pattern_force_and_tradeoff_required",
+    }
+    for flag in sorted(required_true_flags):
+        if refinement.get(flag) is not True:
+            errors.append(f"refinement_policy.{flag} must be true")
+    if refinement.get("ai_work_item_target_minutes") != 60:
+        errors.append("refinement_policy.ai_work_item_target_minutes must equal 60")
+    if refinement.get("ai_work_item_maximum_minutes") != 60:
+        errors.append("refinement_policy.ai_work_item_maximum_minutes must equal 60")
+    if refinement.get("oversized_work_item_action") != "split-or-block":
+        errors.append("refinement_policy.oversized_work_item_action must equal 'split-or-block'")
+    if refinement.get("uncertain_work_item_action") != "split-or-create-timeboxed-spike":
+        errors.append(
+            "refinement_policy.uncertain_work_item_action must equal "
+            "'split-or-create-timeboxed-spike'"
+        )
+    if refinement.get("estimation_is_commitment") is not False:
+        errors.append("refinement_policy.estimation_is_commitment must be false")
+    work_item_fields = set(refinement.get("required_work_item_fields", []))
+    if work_item_fields != EXPECTED_REFINEMENT_WORK_ITEM_FIELDS:
+        missing = sorted(EXPECTED_REFINEMENT_WORK_ITEM_FIELDS - work_item_fields)
+        extra = sorted(work_item_fields - EXPECTED_REFINEMENT_WORK_ITEM_FIELDS)
+        errors.append(
+            "refinement_policy.required_work_item_fields mismatch: "
+            f"missing={missing}, extra={extra}"
+        )
+
+    interaction = data.get("interaction_policy", {})
+    expected_interaction = {
+        "delivery_during_active_session": "ask-immediately",
+        "outside_active_session": "persist-question-and-ask-on-resume",
+        "pause_scope": "affected-task-branch-only",
+        "silence_is_approval": False,
+        "record_question_on_kanban_card": True,
+        "update_authoritative_docs_after_answer": True,
+        "update_kanban_decision_log_after_answer": True,
+        "resume_only_after_persisted_updates": True,
+    }
+    for key, expected in expected_interaction.items():
+        if interaction.get(key) != expected:
+            errors.append(
+                f"interaction_policy.{key} must equal {expected!r}, "
+                f"found {interaction.get(key)!r}"
+            )
+    expected_question_types = {
+        "missing-required-input",
+        "trigger-ambiguity",
+        "unresolved-product-decision",
+        "business-ambiguity",
+        "material-architecture-choice",
+        "security-or-privacy-decision",
+        "scope-expansion",
+        "risk-acceptance",
+    }
+    if set(interaction.get("question_types", [])) != expected_question_types:
+        errors.append(
+            "interaction_policy.question_types must equal "
+            f"{sorted(expected_question_types)}"
+        )
+
+    task_ids = data.get("task_id_policy", {})
+    expected_task_id_values = {
+        "prefix": "AWM",
+        "trigram": "AWM",
+        "numeric_width": 3,
+        "first_number": 1,
+        "format": "AWM-NNN",
+        "sequence_scope": "repository-global",
+        "allocation": "serialized-deterministic-allocator",
+        "registry": ".ai-workflow/task-sequence.toml",
+        "reuse_retired_ids": False,
+        "manual_id_creation": False,
+    }
+    for key, expected in expected_task_id_values.items():
+        if task_ids.get(key) != expected:
+            errors.append(
+                f"task_id_policy.{key} must equal {expected!r}, found {task_ids.get(key)!r}"
+            )
+
+    kanban = data.get("kanban_policy", {})
+    if kanban.get("columns") != EXPECTED_KANBAN_COLUMNS:
+        errors.append(f"kanban_policy.columns must equal {EXPECTED_KANBAN_COLUMNS}")
+    if kanban.get("blocked_is_flag") is not True:
+        errors.append("kanban_policy.blocked_is_flag must be true")
+    expected_wip_limits = {
+        "in_progress_wip_limit": 3,
+        "validation_wip_limit": 3,
+        "review_wip_limit": 3,
+        "acceptance_wip_limit": 1,
+    }
+    for key, expected in expected_wip_limits.items():
+        if kanban.get(key) != expected:
+            errors.append(f"kanban_policy.{key} must equal {expected}")
+    for flag in (
+        "transition_history_required",
+        "decision_log_required",
+        "timestamps_required",
+        "done_requires_definition_of_done",
+    ):
+        if kanban.get(flag) is not True:
+            errors.append(f"kanban_policy.{flag} must be true")
+
+    technical_refinement = stage_by_id.get("technical_refinement", {})
+    refinement_outputs = set(technical_refinement.get("outputs", []))
+    missing_refinement_outputs = EXPECTED_REFINEMENT_OUTPUTS - refinement_outputs
+    if missing_refinement_outputs:
+        errors.append(
+            "technical_refinement outputs are missing: "
+            f"{sorted(missing_refinement_outputs)}"
+        )
+
+    request_intake_outputs = set(stage_by_id.get("request_intake", {}).get("outputs", []))
+    required_request_outputs = {
+        "request-id",
+        "normalized-trigger",
+        "validated-source",
+        "derived-output-paths",
+        "task-set",
+        "dependency-graph",
+        "initial-state",
+    }
+    if not required_request_outputs.issubset(request_intake_outputs):
+        errors.append(
+            "request_intake outputs are missing: "
+            f"{sorted(required_request_outputs - request_intake_outputs)}"
+        )
 
     state_machine = data.get("state_machine", {})
     terminal = set(state_machine.get("terminal", []))

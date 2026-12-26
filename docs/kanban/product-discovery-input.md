@@ -1,0 +1,460 @@
+# Agent Watch Product Discovery — One-Hour AI Work Items
+
+| Field | Value |
+|---|---|
+| Catalog ID | AWM-REF-PD-001-WI |
+| Parent refinement | `docs/refinement/product-discovery-input.md` |
+| Status | BLOCKED pending approved product decisions |
+| Sizing policy | Each work item has an AI execution budget of at most 60 minutes |
+| Concurrency | Maximum three independent task executions |
+
+The budget is a sizing guardrail for a prepared AI agent in the reference repository, not a wall-clock guarantee. Human approval wait time is excluded. If an item exceeds its budget or discovers more than one unresolved problem, it stops with evidence and emits smaller successor items.
+
+## 1. Dependency graph
+
+```text
+AWM-001 access model -----------+
+AWM-002 retention --------------+--> AWM-018 --> AWM-019 --> AWM-020 --> AWM-021
+AWM-003 workload ---------------+       |           |          |          |
+AWM-004 masking ----------------+       |           +-------> AWM-022     |
+AWM-005 history filters ----------------+                       |          |
+AWM-006 recovery window ----------------------------------------+----------+
+AWM-007 health visibility --------------------------------------+          |
+                                                                         v
+AWM-008 --> AWM-009 --> AWM-016                                         AWM-026 --> AWM-027
+   |          |
+   |          +----------------------------------------------+
+   +--> AWM-010                                               |
+   +--> AWM-011                                               |
+   +--> AWM-012 --> AWM-013                                    |
+   +--> AWM-014                                               |
+   +--> AWM-015                                               |
+   +------------------------------------------------------> AWM-017
+
+AWM-019 --> AWM-023 --> AWM-024 --> AWM-025 --> AWM-026
+AWM-020 --> AWM-022 ---------------------------> AWM-026
+```
+
+Decision briefs and foundation tasks may start in parallel where their file ownership does not overlap. Story refinements remain sequential according to product dependencies. Functional implementation is not authorized by this catalog.
+
+## 2. Product and security decision work items
+
+### AWM-001 — Prepare the MVP access-model decision
+
+- **Outcome:** decision brief comparing local single-user, team-hosted, and multi-tenant access models, with one recommended option ready for human approval.
+- **Traceability:** OQ-02; BR-017; AC-011; NFR-06.
+- **Dependencies / parallelization:** none; parallel with AWM-002 through AWM-007.
+- **Owner / scope:** Product Owner with Security; `docs/stories/product-discovery-input.md` and a decision artifact under `docs/architecture/decisions/`; no production files.
+- **Technology and architecture constraints:** local-first baseline, Spring Security only after approval, project-scoped authorization, least privilege.
+- **Design patterns:** none; this is a product/security decision, not an implementation abstraction.
+- **RED validation:** OQ-02 remains open; `rg -n 'OQ-02' docs/stories/product-discovery-input.md` returns a match.
+- **Commands:** `rg -n 'OQ-02|access model|authorization' docs/stories docs/architecture/decisions`; `git diff --check -- docs`.
+- **Acceptance criteria:** options, threat impact, cost, migration path, recommendation, and approver are documented; story decision/status is updated only after human approval.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 45 minutes.
+- **Risks / assumptions / approval:** assumes local-first remains preferred; requires Product Owner and Security approval.
+
+### AWM-002 — Prepare retention, deletion, and export decision
+
+- **Outcome:** decision brief with retention classes, durations, deletion/export semantics, audit retention, backup interaction, and recommendation.
+- **Traceability:** OQ-03; BR-018; AC-005; AC-012; NFR-04.
+- **Dependencies / parallelization:** none; parallel with other decision briefs.
+- **Owner / scope:** Product Owner with Security; documentation only.
+- **Technology and architecture constraints:** PostgreSQL/Flyway baseline; no destructive migration or retention job implementation.
+- **Design patterns:** none.
+- **RED validation:** `rg -n 'OQ-03' docs/stories/product-discovery-input.md` shows the unresolved decision.
+- **Commands:** `rg -n 'OQ-03|retention|deletion|export' docs/stories docs/architecture/decisions`; `git diff --check -- docs`.
+- **Acceptance criteria:** every retained data category has owner, period, deletion/export rule, audit behavior, and approval status.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 45 minutes.
+- **Risks / assumptions / approval:** legal requirements are unknown; requires Product Owner and Security approval.
+
+### AWM-003 — Define the MVP reference workload
+
+- **Outcome:** measurable reference workload covering event rate/burst, payload size, concurrent executions/subscribers, database history, and test environment.
+- **Traceability:** OQ-04; SM-01–SM-05; NFR-01–NFR-03.
+- **Dependencies / parallelization:** none; parallel with other decision briefs.
+- **Owner / scope:** Product Owner with Engineering; documentation and reproducible fixture specification only.
+- **Technology and architecture constraints:** maximum three workflow tasks does not automatically define event/subscriber load.
+- **Design patterns:** none.
+- **RED validation:** `rg -n 'OQ-04' docs/stories/product-discovery-input.md` shows no approved workload.
+- **Commands:** `rg -n 'OQ-04|reference workload|event rate|payload' docs/stories docs/architecture/decisions`; `git diff --check -- docs`.
+- **Acceptance criteria:** workload has numeric inputs, measurement environment, success thresholds, and Product Owner approval status.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 45 minutes.
+- **Risks / assumptions / approval:** requires baseline assumptions because production measurements do not exist; Product Owner approval required.
+
+### AWM-004 — Define the sensitive-data policy and fixture suite
+
+- **Outcome:** approved candidate classification, allow-list, redaction behavior, failure policy, and synthetic secret-fixture catalog.
+- **Traceability:** OQ-06; BR-014–BR-017; AC-006; AC-011; SM-06.
+- **Dependencies / parallelization:** none; parallel with other decision briefs.
+- **Owner / scope:** Security with Product Owner; documentation and non-secret synthetic fixtures only.
+- **Technology and architecture constraints:** sanitize before logs/storage/publication; unknown provider fields excluded; no raw prompts, responses, tool output, environment, or file contents.
+- **Design patterns:** Strategy remains deferred until more than one real sanitization policy exists.
+- **RED validation:** `rg -n 'OQ-06' docs/stories/product-discovery-input.md` shows the missing policy.
+- **Commands:** `rg -n 'OQ-06|masking|redaction|fixture' docs/stories docs/security docs/architecture/decisions`; `git diff --check -- docs`.
+- **Acceptance criteria:** field classes, allow/deny rules, synthetic fixtures, false-positive policy, failure mode, and approver are documented.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 60 minutes.
+- **Risks / assumptions / approval:** fixture content must never contain real secrets; Security approval required.
+
+### AWM-005 — Select mandatory historical filters
+
+- **Outcome:** prioritized first-release filter/sort set for historical execution analysis.
+- **Traceability:** OQ-05; AC-012; STORY-009.
+- **Dependencies / parallelization:** AWM-002; otherwise independent of AWM-006 and AWM-007.
+- **Owner / scope:** Product Owner; story/decision documentation only.
+- **Technology and architecture constraints:** filters must support bounded pagination and approved retention.
+- **Design patterns:** none.
+- **RED validation:** `rg -n 'OQ-05' docs/stories/product-discovery-input.md` returns a match.
+- **Commands:** `rg -n 'OQ-05|historical filter|sort' docs/stories docs/architecture/decisions`; `git diff --check -- docs`.
+- **Acceptance criteria:** must/should/could filters, default sort, empty-result behavior, and acceptance examples are approved.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 30 minutes.
+- **Risks / assumptions / approval:** query cost depends on AWM-003; Product Owner approval required.
+
+### AWM-006 — Select reconnect recovery behavior
+
+- **Outcome:** approved recovery window, cursor semantics, expired-cursor behavior, and candidate transport constraints.
+- **Traceability:** OQ-07; AC-005; STORY-004.
+- **Dependencies / parallelization:** AWM-003; may run parallel with AWM-005 and AWM-007.
+- **Owner / scope:** Product Owner with Engineering; documentation only.
+- **Technology and architecture constraints:** compare SSE native resume semantics with WebSocket custom cursor recovery; no protocol implementation.
+- **Design patterns:** Observer/publish-subscribe is retained; transport remains an adapter.
+- **RED validation:** `rg -n 'OQ-07' docs/stories/product-discovery-input.md` returns a match.
+- **Commands:** `rg -n 'OQ-07|recovery window|resume cursor|SSE|WebSocket' docs/stories docs/architecture/decisions`; `git diff --check -- docs`.
+- **Acceptance criteria:** recovery window, ordering, overflow, reconnect, expiration, and user-visible outcomes are approved.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 45 minutes.
+- **Risks / assumptions / approval:** bidirectional requirements may change the choice; Product Owner approval required.
+
+### AWM-007 — Decide monitoring-delivery health visibility
+
+- **Outcome:** approved user-visible behavior for collector, spool, projection, and live-delivery degradation.
+- **Traceability:** OQ-08; AC-009; NFR-02.
+- **Dependencies / parallelization:** none; parallel with AWM-005 and AWM-006.
+- **Owner / scope:** Product Owner with Engineering; documentation only.
+- **Technology and architecture constraints:** health state cannot expose secrets or incorrectly mark workflow delivery failed.
+- **Design patterns:** none.
+- **RED validation:** `rg -n 'OQ-08' docs/stories/product-discovery-input.md` returns a match.
+- **Commands:** `rg -n 'OQ-08|delivery health|spool|projection lag' docs/stories docs/architecture/decisions`; `git diff --check -- docs`.
+- **Acceptance criteria:** degraded, unavailable, recovering, overflow, and recovered states have approved user outcomes.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 30 minutes.
+- **Risks / assumptions / approval:** depends on product vocabulary; Product Owner approval required.
+
+## 3. Engineering foundation work items
+
+### AWM-008 — Make the application context test database-independent
+
+- **Outcome:** the context-load test starts deterministically without requiring an unconfigured external R2DBC URL.
+- **Traceability:** refinement Section 3; workflow unit-test gate prerequisite.
+- **Dependencies / parallelization:** none; precedes AWM-009 through AWM-017.
+- **Owner / scope:** Kotlin/test engineer; test configuration and `AiWorkflowMonitorApplicationTests` only.
+- **Technology and architecture constraints:** Spring Boot Test; no production persistence behavior or hidden production defaults.
+- **Design patterns:** none; test configuration only.
+- **RED test:** existing `contextLoads()` fails with “Failed to determine a suitable R2DBC Connection URL”.
+- **Commands:** `./gradlew test --tests '*AiWorkflowMonitorApplicationTests'`; `./gradlew test`.
+- **Acceptance criteria:** focused and full unit-test tasks pass without a developer database; failure cause is not suppressed by removing meaningful configuration.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 60 minutes.
+- **Risks / assumptions / approval:** exact test slice may differ under Spring Boot 4.2; no human approval unless production configuration changes.
+
+### AWM-009 — Add PostgreSQL integration-test source set
+
+- **Outcome:** `integrationTest` executes a minimal PostgreSQL Testcontainers/R2DBC connectivity test independently from unit tests.
+- **Traceability:** refinement Section 15; workflow integration gate.
+- **Dependencies / parallelization:** AWM-008; parallel with AWM-010, AWM-011, AWM-012, AWM-014, and AWM-015 after AWM-008.
+- **Owner / scope:** integration-test engineer; Gradle test configuration and integration-test sources.
+- **Technology and architecture constraints:** Spring Boot Test, WebTestClient where needed, Testcontainers PostgreSQL managed by the Spring Boot dependency set.
+- **Design patterns:** none; infrastructure test harness.
+- **RED test:** `./gradlew integrationTest` initially fails because the task/source set does not exist.
+- **Commands:** `./gradlew integrationTest`; `./gradlew test integrationTest`.
+- **Acceptance criteria:** task exists, starts PostgreSQL, proves connectivity, emits JUnit XML, and does not run as part of the focused unit-test task.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 60 minutes.
+- **Risks / assumptions / approval:** Docker must be available; otherwise mark environment BLOCKED rather than weakening the test.
+
+### AWM-010 — Add executable hexagonal ArchUnit gate
+
+- **Outcome:** `archTest` enforces initial domain framework isolation and package-cycle rules.
+- **Traceability:** refinement Sections 7 and 15; DEC-011.
+- **Dependencies / parallelization:** AWM-008; parallel with other foundation gates.
+- **Owner / scope:** architecture-test engineer; Gradle architecture test configuration and architecture-test sources.
+- **Technology and architecture constraints:** ArchUnit JUnit integration `1.5.1`; rules target real packages and production classes only.
+- **Design patterns:** none; executable architecture policy.
+- **RED test:** `./gradlew archTest` initially fails because the task/rules do not exist; a representative forbidden dependency must be caught during development.
+- **Commands:** `./gradlew archTest`; `./gradlew test archTest`.
+- **Acceptance criteria:** rule fails for a temporary representative violation, passes after removal, and has no broad empty-rule allowance.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 60 minutes.
+- **Risks / assumptions / approval:** package layout may not yet contain a domain package; scope rules narrowly and avoid false confidence.
+
+### AWM-011 — Configure the 95% Kotlin coverage gate
+
+- **Outcome:** `koverVerify` deterministically enforces 95% line coverage and publishes XML/HTML reports.
+- **Traceability:** DEC-004; workflow coverage gate.
+- **Dependencies / parallelization:** AWM-008; parallel with AWM-010 and AWM-012–AWM-015.
+- **Owner / scope:** build/test engineer; `build.gradle.kts` and version-controlled coverage configuration.
+- **Technology and architecture constraints:** Kover `0.9.11`; exclusions explicit and limited to approved generated code.
+- **Design patterns:** none.
+- **RED test:** `./gradlew koverVerify` initially fails because the task/plugin is absent.
+- **Commands:** `./gradlew test koverVerify`; `test -f build/reports/kover/report.xml`.
+- **Acceptance criteria:** threshold is 95, reports exist, and difficult production code is not excluded merely to pass.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 45 minutes.
+- **Risks / assumptions / approval:** initial shell code may trivially satisfy coverage; the gate still must cover future production sources.
+
+### AWM-012 — Spike Detekt compatibility on Kotlin 2.4.21/JDK 25
+
+- **Outcome:** evidence-backed recommendation for an exact Detekt version and configuration path.
+- **Traceability:** workflow static-analysis gate; refinement Section 23.
+- **Dependencies / parallelization:** AWM-008; parallel with other gate work.
+- **Owner / scope:** build engineer; disposable branch/worktree, build files, and `build/ai-workflow/` evidence only.
+- **Technology and architecture constraints:** compare stable `1.23.8` with the compatible Detekt 2.x candidate; do not retain both.
+- **Design patterns:** none.
+- **RED validation:** current `./gradlew detekt` fails because no task exists.
+- **Commands:** `./gradlew detekt`; `./gradlew help --task detekt`; capture plugin/Kotlin/JDK compatibility output.
+- **Acceptance criteria:** one version is recommended with reproducible commands, known limitations, and a rollback option; no production behavior is changed.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 45 minutes.
+- **Risks / assumptions / approval:** Detekt 2.x is currently alpha; unresolved compatibility yields BLOCKED rather than a guessed pin.
+
+### AWM-013 — Configure the selected Detekt gate
+
+- **Outcome:** `detekt` runs reproducibly and fails on configured blocking severity without a blanket baseline.
+- **Traceability:** AWM-012; workflow static-analysis gate.
+- **Dependencies / parallelization:** AWM-012; otherwise parallel with AWM-014–AWM-016 if files do not overlap.
+- **Owner / scope:** build engineer; Gradle and Detekt configuration only.
+- **Technology and architecture constraints:** exact version selected by AWM-012; compatibility with Kotlin 2.4.21/JDK 25 required.
+- **Design patterns:** none.
+- **RED test:** introduce a disposable known violation and confirm `detekt` fails before removing it.
+- **Commands:** `./gradlew detekt`; `./gradlew check`.
+- **Acceptance criteria:** deterministic reports exist, a representative violation is detected, and `check` includes the gate.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 60 minutes.
+- **Risks / assumptions / approval:** false positives require narrow rule configuration, not mass suppression.
+
+### AWM-014 — Configure dependency vulnerability scanning
+
+- **Outcome:** `dependencyCheckAnalyze` creates a machine-readable report and enforces the approved severity threshold.
+- **Traceability:** workflow security gate; AC-011.
+- **Dependencies / parallelization:** AWM-008; parallel with other gate work.
+- **Owner / scope:** security/build engineer; Gradle security plugin configuration and documented cache/API behavior.
+- **Technology and architecture constraints:** OWASP Dependency-Check `13.1.0`; secrets are not committed; network/cache failure is BLOCKED.
+- **Design patterns:** none.
+- **RED validation:** current task is absent.
+- **Commands:** `./gradlew dependencyCheckAnalyze`; verify the configured report path.
+- **Acceptance criteria:** report is generated, threshold behavior is tested, suppressions require justification/expiry, and tool outage is distinguishable from a clean scan.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 45 minutes.
+- **Risks / assumptions / approval:** vulnerability feeds may require network or API configuration; policy exception requires Security approval.
+
+### AWM-015 — Configure OpenAPI syntax validation
+
+- **Outcome:** `openapiValidate` validates source-controlled OpenAPI documents without generating production controllers.
+- **Traceability:** contract-first policy; workflow OpenAPI gate.
+- **Dependencies / parallelization:** AWM-008; parallel with other foundation gates.
+- **Owner / scope:** OpenAPI/build engineer; Gradle configuration and a minimal test contract fixture.
+- **Technology and architecture constraints:** OpenAPI Generator plugin `7.28.0`; authoritative files remain under `docs/contracts/`.
+- **Design patterns:** Published Language/Open Host Service at the contract boundary; no generated-domain model.
+- **RED test:** invalid fixture fails validation; current task is initially absent.
+- **Commands:** `./gradlew openapiValidate`; `./gradlew check` when API contracts exist.
+- **Acceptance criteria:** valid fixture passes, invalid fixture fails, task is documented, and production source generation is disabled unless separately approved.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 45 minutes.
+- **Risks / assumptions / approval:** compatibility diff is a separate capability; breaking contract requires human approval.
+
+### AWM-016 — Add Flyway migration verification
+
+- **Outcome:** `migrationTest` applies all migrations to a fresh PostgreSQL container and reports success/failure.
+- **Traceability:** refinement Sections 10 and 17; workflow migration gate.
+- **Dependencies / parallelization:** AWM-009; may run parallel with AWM-013–AWM-015 after its dependency.
+- **Owner / scope:** database/integration-test engineer; migration-test sources and Gradle task only.
+- **Technology and architecture constraints:** Flyway, JDBC migration driver, PostgreSQL Testcontainers; runtime persistence remains R2DBC.
+- **Design patterns:** none.
+- **RED test:** current `migrationTest` task is absent; a deliberately invalid disposable migration must be detected during development.
+- **Commands:** `./gradlew migrationTest`; `./gradlew integrationTest migrationTest`.
+- **Acceptance criteria:** clean-database migration passes, invalid migration is detected, and reports are retained.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 60 minutes.
+- **Risks / assumptions / approval:** no destructive migration is added; destructive behavior requires human approval.
+
+### AWM-017 — Wire the complete deterministic `check` lifecycle
+
+- **Outcome:** one documented aggregate command invokes all configured mandatory gates without silently skipping unavailable applicable gates.
+- **Traceability:** Definition of Ready/Done; deterministic workflow policy.
+- **Dependencies / parallelization:** AWM-009 through AWM-016; sequential integration task.
+- **Owner / scope:** checkers/build engineer; Gradle lifecycle wiring and workflow documentation.
+- **Technology and architecture constraints:** existing Gradle wrapper; no custom replacement for tool exit codes.
+- **Design patterns:** explicit gate pipeline; Chain of Responsibility is not introduced unless configurable handler behavior becomes necessary.
+- **RED test:** `./gradlew check` currently does not execute all declared workflow gates.
+- **Commands:** `./gradlew check`; `python3 .ai-workflow/scripts/validate_workflow.py`.
+- **Acceptance criteria:** task graph includes applicable gates, reports are discoverable, and unavailable mandatory tools produce BLOCKED workflow evidence.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 45 minutes.
+- **Risks / assumptions / approval:** aggregate runtime may exceed one hour even though configuration work does not; execution timeout is operational evidence, not a reason to skip gates.
+
+## 4. Story refinement work items
+
+These tasks produce implementation-ready refinements; they do not implement product behavior. Each output must replace the corresponding refinement task with smaller implementation work items that use the mandatory template.
+
+### AWM-018 — Refine monitoring context foundation
+
+- **Outcome:** approved STORY-001 refinement with contract impact, architecture, and implementation tasks each at most 60 minutes.
+- **Traceability:** STORY-001; EP-01/EP-02; AC-001; BR-005–BR-007.
+- **Dependencies / parallelization:** approved AWM-001 through AWM-004; sequential before AWM-019.
+- **Owner / scope:** technical refiner; `docs/refinement/STORY-001.md`, related ADR proposals, and contract plan only.
+- **Technology and architecture constraints:** Kotlin/Spring Boot/PostgreSQL baseline; Catalog bounded context; hexagonal ports/adapters.
+- **Design patterns:** Repository only for confirmed roots; Factory only for invariant-bearing creation; record `none` where CRUD behavior needs no pattern.
+- **RED validation:** required story-level refinement file and task graph do not exist.
+- **Commands:** `test -f docs/refinement/STORY-001.md`; `rg -n 'AI execution budget|RED|Definition of Done' docs/refinement/STORY-001.md`; `git diff --check -- docs`.
+- **Acceptance criteria:** all STORY-001 rules/criteria are allocated, OpenAPI status is explicit, and every implementation item satisfies the 60-minute policy.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 60 minutes.
+- **Risks / assumptions / approval:** blocks if access/identity behavior remains ambiguous; Product Owner approves story scope.
+
+### AWM-019 — Refine reliable event intake and Codex adapter
+
+- **Outcome:** approved STORY-002 refinement with normalized event contract and one-hour implementation tasks.
+- **Traceability:** STORY-002; EP-04; BR-001–BR-004/BR-020; AC-003/AC-004.
+- **Dependencies / parallelization:** AWM-018 plus approved AWM-003/AWM-004; sequential before AWM-020/AWM-023.
+- **Owner / scope:** technical refiner with OpenAPI and architecture roles; documentation/contracts only.
+- **Technology and architecture constraints:** WebFlux/coroutines, PostgreSQL/R2DBC, Codex hook ACL, bounded JSONL spool, durable acceptance/publication intent.
+- **Design patterns:** Adapter/ACL, Factory, Repository, Observer; full event sourcing rejected unless separately approved.
+- **RED validation:** STORY-002 contract and refinement are absent.
+- **Commands:** validate the future OpenAPI/JSON schemas with `./gradlew openapiValidate`; run documentation checks.
+- **Acceptance criteria:** identity scope, ordering, duplicate/conflict, batch, rejection, spool, and security semantics are testable; all implementation tasks are at most 60 minutes.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 60 minutes.
+- **Risks / assumptions / approval:** event taxonomy may require Product Owner approval; breaking contract approval applies.
+
+### AWM-020 — Refine execution and agent lifecycle monitoring
+
+- **Outcome:** approved STORY-003 refinement with lifecycle/topology model and one-hour tasks.
+- **Traceability:** STORY-003; EP-02/EP-03; BR-005–BR-008/BR-019; AC-002/AC-014.
+- **Dependencies / parallelization:** AWM-019; parallel with AWM-023 only after the shared event contract freezes.
+- **Owner / scope:** technical refiner with architecture role; refinement and ADR proposals only.
+- **Technology and architecture constraints:** Execution Monitoring bounded context, immutable facts, rebuildable projections, coroutine application services.
+- **Design patterns:** transition policy first; State classes only if proven necessary; Observer for projections.
+- **RED validation:** lifecycle transition matrix and story refinement do not exist.
+- **Commands:** documentation/contract validation plus planned `archTest` rule references.
+- **Acceptance criteria:** states, topology, incomplete/unknown behavior, out-of-order rules, and tasks are traceable and bounded to 60 minutes.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 60 minutes.
+- **Risks / assumptions / approval:** model may become a God aggregate; architecture approval required for aggregate boundaries.
+
+### AWM-021 — Refine live updates and reconnect recovery
+
+- **Outcome:** approved STORY-004 refinement selecting the live protocol and defining resume/backpressure behavior with one-hour tasks.
+- **Traceability:** STORY-004; EP-05; AC-005; SM-01/SM-04.
+- **Dependencies / parallelization:** AWM-019, AWM-020, approved AWM-003 and AWM-006.
+- **Owner / scope:** technical refiner with OpenAPI/architecture roles; contract and refinement only.
+- **Technology and architecture constraints:** compare SSE and WebSocket from accepted requirements; bounded buffers and durable cursor recovery.
+- **Design patterns:** Observer/publish-subscribe; transport adapter isolated from application port.
+- **RED validation:** no approved recovery contract exists.
+- **Commands:** future contract validation with `./gradlew openapiValidate`; documentation checks.
+- **Acceptance criteria:** connect, resume, expiration, ordering, overflow, authorization, and latency are specified; implementation tasks are at most 60 minutes.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 60 minutes.
+- **Risks / assumptions / approval:** protocol selection is blocked until AWM-006 approval.
+
+### AWM-022 — Refine operational activity views
+
+- **Outcome:** approved STORY-005 refinement for command, tool, file, error, and retry projections with one-hour tasks.
+- **Traceability:** STORY-005; EP-06/EP-08; BR-011/BR-014–BR-016; AC-006/AC-009.
+- **Dependencies / parallelization:** AWM-019, AWM-020, approved AWM-004; parallel with AWM-023 when shared schemas are frozen.
+- **Owner / scope:** technical refiner with Security; refinement/contracts only.
+- **Technology and architecture constraints:** safe summaries, relative paths, no raw command arguments/output or file contents.
+- **Design patterns:** read projections; no Visitor/Composite unless a real recursive topology behavior demands them.
+- **RED validation:** safe activity schema and story refinement are absent.
+- **Commands:** contract/document validation and synthetic secret-fixture checks specified by AWM-004.
+- **Acceptance criteria:** allowed fields, redaction, error/retry states, filtering, and one-hour tasks are explicit.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 60 minutes.
+- **Risks / assumptions / approval:** accidental disclosure is blocking; Security approval required.
+
+### AWM-023 — Refine deterministic quality evidence
+
+- **Outcome:** approved STORY-006 refinement distinguishing authored claims from executed tests/gates, with one-hour tasks.
+- **Traceability:** STORY-006; EP-07; BR-009; AC-007.
+- **Dependencies / parallelization:** AWM-019 and foundation gate contracts; parallel with AWM-020/AWM-022 when schemas are frozen.
+- **Owner / scope:** technical refiner with quality role; refinement/contracts only.
+- **Technology and architecture constraints:** typed evidence references, actual exit status/artifacts, no copied unbounded raw output.
+- **Design patterns:** Adapter for deterministic-tool result translation; Factory for valid evidence creation if invariants justify it.
+- **RED validation:** evidence-source distinction and refinement are absent.
+- **Commands:** documentation validation and future schema fixtures.
+- **Acceptance criteria:** evidence provenance, categories, thresholds, missing evidence, and one-hour implementation tasks are testable.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 60 minutes.
+- **Risks / assumptions / approval:** fabricated evidence is a blocker; quality owner validates semantics.
+
+### AWM-024 — Refine reviews, findings, and correction lifecycle
+
+- **Outcome:** approved STORY-007 refinement with finding transitions and one-hour tasks.
+- **Traceability:** STORY-007; EP-07; BR-010; AC-008.
+- **Dependencies / parallelization:** AWM-023; sequential before AWM-025.
+- **Owner / scope:** technical refiner with quality/security/architecture reviewers; refinement/contracts only.
+- **Technology and architecture constraints:** immutable finding identity/severity, retained attempts, explicit revalidation result.
+- **Design patterns:** transition policy; State classes deferred until complexity proves need.
+- **RED validation:** no accepted finding transition contract exists.
+- **Commands:** documentation/contract validation and transition-table completeness check.
+- **Acceptance criteria:** transitions, permissions, correction count, dispositions, and one-hour tasks are defined.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 60 minutes.
+- **Risks / assumptions / approval:** risk acceptance remains human-controlled.
+
+### AWM-025 — Refine artifacts and Product Owner acceptance
+
+- **Outcome:** approved STORY-008 refinement separating technical completion from acceptance, with one-hour tasks.
+- **Traceability:** STORY-008; EP-10; BR-013; AC-010.
+- **Dependencies / parallelization:** AWM-023 and AWM-024; sequential before AWM-026.
+- **Owner / scope:** technical refiner with Product Owner; refinement/contracts only.
+- **Technology and architecture constraints:** immutable artifact references, independently authorized acceptance command, report reference.
+- **Design patterns:** AcceptanceEligibilityPolicy as domain policy; Product Owner decision is not automated.
+- **RED validation:** acceptance command/query contract does not exist.
+- **Commands:** documentation/contract validation and authorization-example checks.
+- **Acceptance criteria:** awaiting/approved/rejected/blocked semantics, authority, evidence, and one-hour tasks are explicit.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 60 minutes.
+- **Risks / assumptions / approval:** implementation must not infer approval; Product Owner owns final behavior.
+
+### AWM-026 — Refine historical execution analysis
+
+- **Outcome:** approved STORY-009 refinement with filters, pagination, retention visibility, indexing evidence, and one-hour tasks.
+- **Traceability:** STORY-009; EP-09; BR-018; AC-012.
+- **Dependencies / parallelization:** AWM-020, AWM-022–AWM-025, approved AWM-002/AWM-003/AWM-005.
+- **Owner / scope:** technical refiner with database/query roles; refinement/contracts and index ADR proposal only.
+- **Technology and architecture constraints:** PostgreSQL read projections, bounded pagination, indexes derived from accepted filters/workload.
+- **Design patterns:** query projection/CQRS-style separation; Specification only if reusable composable domain filters emerge.
+- **RED validation:** accepted query contract and workload-based index evidence are absent.
+- **Commands:** future query contract validation and planned Testcontainers explain-plan evidence.
+- **Acceptance criteria:** filters, sort, pagination, retention boundary, performance tests, and one-hour tasks are defined.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 60 minutes.
+- **Risks / assumptions / approval:** speculative indexes are prohibited; retention and workload decisions must be approved.
+
+### AWM-027 — Refine optional efficiency metrics
+
+- **Outcome:** approved or explicitly deferred STORY-010 refinement for reliable optional model/token/cost metrics.
+- **Traceability:** STORY-010; EP-12; BR-012; AC-013.
+- **Dependencies / parallelization:** AWM-026 and provider/privacy evidence; last MVP refinement.
+- **Owner / scope:** technical refiner with Product Owner/Security; refinement only.
+- **Technology and architecture constraints:** absent metrics remain unknown, not zero; no inferred cost without an approved pricing source.
+- **Design patterns:** Adapter for provider-specific metric translation; no analytics framework until query value is proven.
+- **RED validation:** provider reliability and privacy approval are absent.
+- **Commands:** documentation checks and provider fixture conformance plan.
+- **Acceptance criteria:** story is either deferred with reason or has reliable fields, privacy rules, tests, and one-hour tasks.
+- **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
+- **AI budget:** 45 minutes.
+- **Risks / assumptions / approval:** provider data may be unavailable or unstable; Product Owner and Security approval required.
+
+## 5. Catalog readiness
+
+- Every item has one outcome and a budget of at most 60 minutes.
+- Product decisions and story refinements are not falsely represented as implementation.
+- RED/GREEN/REFACTOR remains mandatory inside every future implementation work item produced by AWM-018 through AWM-027.
+- Maximum parallel execution remains three and requires non-overlapping ownership/worktrees.
+- The authoritative cards are `docs/kanban/tasks/AWM-001.md` through `AWM-027.md`; state, blockers, decisions, timestamps, and transitions are maintained by the deterministic Kanban command.
+- Status remains **BLOCKED** until AWM-001 through AWM-004 receive the required human approvals.

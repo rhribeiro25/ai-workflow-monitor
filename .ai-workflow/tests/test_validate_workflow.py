@@ -78,6 +78,79 @@ depends_on = ["cycle_a"]
         self.assertTrue(any("maximum_correction_attempts must equal 10" in error for error in errors), errors)
         self.assertTrue(any("minimum_line_coverage must equal 95" in error for error in errors), errors)
 
+    def test_rejects_refinement_work_items_larger_than_one_ai_hour(self) -> None:
+        invalid = self.valid_text.replace(
+            "ai_work_item_maximum_minutes = 60",
+            "ai_work_item_maximum_minutes = 90",
+        )
+        errors = self.validate_text(invalid)
+        self.assertTrue(any("ai_work_item_maximum_minutes must equal 60" in error for error in errors), errors)
+
+    def test_rejects_incomplete_refinement_outputs(self) -> None:
+        invalid = self.valid_text.replace(
+            '  "technology-selection",\n',
+            "",
+            1,
+        )
+        errors = self.validate_text(invalid)
+        self.assertTrue(any("technical_refinement outputs are missing" in error for error in errors), errors)
+
+    def test_requires_real_time_human_question_policy(self) -> None:
+        invalid = self.valid_text.replace(
+            'delivery_during_active_session = "ask-immediately"',
+            'delivery_during_active_session = "defer"',
+        )
+        errors = self.validate_text(invalid)
+        self.assertTrue(
+            any("interaction_policy.delivery_during_active_session" in error for error in errors),
+            errors,
+        )
+
+    def test_requires_global_sequential_awm_task_ids(self) -> None:
+        invalid = self.valid_text.replace('prefix = "AWM"', 'prefix = "TASK"', 1)
+        errors = self.validate_text(invalid)
+        self.assertTrue(any("task_id_policy.prefix" in error for error in errors), errors)
+
+        invalid_start = self.valid_text.replace("first_number = 1", "first_number = 0", 1)
+        errors = self.validate_text(invalid_start)
+        self.assertTrue(any("task_id_policy.first_number" in error for error in errors), errors)
+
+    def test_rejects_kanban_wip_above_concurrency_limit(self) -> None:
+        invalid = self.valid_text.replace("in_progress_wip_limit = 3", "in_progress_wip_limit = 4")
+        errors = self.validate_text(invalid)
+        self.assertTrue(any("kanban_policy.in_progress_wip_limit" in error for error in errors), errors)
+
+    def test_refine_flow_must_publish_kanban_cards(self) -> None:
+        invalid = self.valid_text.replace('  "kanban_publish",\n', "", 1)
+        errors = self.validate_text(invalid)
+        self.assertTrue(any("refine flow must include kanban_publish" in error for error in errors), errors)
+
+    def test_requires_source_to_output_trigger_contracts(self) -> None:
+        invalid = self.valid_text.replace(
+            'output_template = "docs/stories/{file_name}.md"',
+            'output_template = "docs/stories/other.md"',
+            1,
+        )
+        errors = self.validate_text(invalid)
+        self.assertTrue(any("triggers.create_story.output_template" in error for error in errors), errors)
+
+        invalid = self.valid_text.replace(
+            'output_template = "docs/kanban/{file_name}.md"',
+            'output_template = "docs/refinement/{file_name}.md"',
+            1,
+        )
+        errors = self.validate_text(invalid)
+        self.assertTrue(any("triggers.refine.output_template" in error for error in errors), errors)
+
+    def test_implement_trigger_requires_comma_separated_awm_ids(self) -> None:
+        invalid = self.valid_text.replace(
+            'separator = ","',
+            'separator = "space"',
+            1,
+        )
+        errors = self.validate_text(invalid)
+        self.assertTrue(any("triggers.implement.separator" in error for error in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()

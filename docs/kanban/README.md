@@ -1,0 +1,78 @@
+# Repository Kanban Method
+
+## Purpose
+
+This directory is the authoritative task-flow record for AI Workflow Monitor. Every refinable or implementable work item receives one repository-global `AWM-NNN` ID and one version-controlled card under `tasks/`. The generated [board](board.md) is a projection of those cards.
+
+Each `refine "docs/stories/<file-name>.md"` also publishes a same-basename story-level task catalog at `docs/kanban/<file-name>.md`; the catalog defines decomposition and dependencies, while `tasks/AWM-NNN.md` records each task's live execution state and history.
+
+## Flow
+
+```text
+BACKLOG -> READY -> IN_PROGRESS -> VALIDATION -> REVIEW -> ACCEPTANCE -> DONE
+    ^          |          |             |           |
+    +----------+----------+-------------+-----------+
+
+Any non-terminal state -> CANCELLED
+```
+
+`BLOCKED` is a card flag, not a column. This preserves the task's true workflow position and makes blocked time visible. A blocked card cannot advance until the question or dependency is resolved.
+
+| Column | Exit policy | WIP limit |
+|---|---|---:|
+| BACKLOG | Refinement exists and dependencies are understood | none |
+| READY | Definition of Ready is met and capacity is available | none |
+| IN_PROGRESS | Scoped implementation/refinement outcome is complete | 3 |
+| VALIDATION | Required deterministic checks have executable evidence | 3 |
+| REVIEW | Aria/Yuki/Sofia reviews are complete as applicable | 3 |
+| ACCEPTANCE | Product Owner has evaluated acceptance evidence | 1 |
+| DONE | Definition of Done is explicitly confirmed | none |
+| CANCELLED | Cancellation reason is recorded | none |
+
+## Task IDs
+
+- Format: `AWM-NNN`, beginning at `AWM-001`; numeric width expands naturally after `AWM-999`.
+- Product identifiers use separate `EPIC-NNN` and `STORY-NNN` namespaces and never consume task numbers.
+- Scope: one monotonically increasing sequence for this repository.
+- Allocation is serialized with a file lock; IDs are never reused or manually invented.
+- Registry: `.ai-workflow/task-sequence.toml`.
+- Current allocation command:
+
+```bash
+python3 .ai-workflow/scripts/kanban.py allocate \
+  --title "Observable outcome" \
+  --owner technical_refiner \
+  --priority MUST \
+  --class-of-service STANDARD \
+  --dependencies "none" \
+  --budget-minutes 60 \
+  --now "<ISO-8601 UTC>"
+```
+
+## Human decisions in real time
+
+When an agent reaches an unresolved product, business, architecture, security, privacy, scope, or risk decision:
+
+1. Pause only the affected task branch.
+2. Record the question and its options on the task card with `kanban.py ask`; set `Blocked: true`.
+3. During an active Codex session, ask the human immediately. Outside an active session, persist the question and ask it first when the workflow resumes; the repository cannot initiate an out-of-session conversation by itself.
+4. After the answer, update every authoritative story, refinement, ADR, contract, or policy affected by the decision.
+5. Record the answer and updated document paths with `kanban.py answer`.
+6. Revalidate the documents, clear the blocker, and resume the affected branch.
+
+Silence is never approval. The answer command requires at least one existing updated document, so a conversational answer alone cannot resume work.
+
+## Moving cards
+
+```bash
+python3 .ai-workflow/scripts/kanban.py move AWM-001 IN_PROGRESS \
+  --actor workflow_manager \
+  --reason "Capacity allocated and dependencies resolved" \
+  --now "<ISO-8601 UTC>"
+```
+
+Moving to `DONE` additionally requires `--definition-of-done-confirmed`. Every transition is appended to the card and the board is rebuilt. Never edit generated board membership manually; update the card through the deterministic command.
+
+## Stored methodology data
+
+Each card retains state, blocker, owner, priority, class of service, dependencies, AI budget, worktree/branch assignment, timestamps, transition history, open questions, decisions, updated-document references, and Definition of Done status. These records support flow analysis without persisting prompts, secrets, or raw tool output.

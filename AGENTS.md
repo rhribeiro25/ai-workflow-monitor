@@ -6,7 +6,7 @@ Build a local-first platform that monitors Codex workflow, session, agent, workt
 
 Authoritative documentation:
 
-- Product scope: `docs/codex-monitoring-mvp-story.md`
+- Product scope: `docs/stories/product-discovery-input.md`
 - Workflow architecture: `docs/architecture/hybrid-multi-agent-workflow.md`
 - AI environment security: `docs/security/ai-environment.md`
 
@@ -23,7 +23,13 @@ When documentation conflicts, stop and surface the conflict rather than inventin
 
 ## Workflow
 
+- Use only the governed triggers: `create story for "docs/specification/<file-name>.md"`, `refine "docs/stories/<file-name>.md"`, and `implement <trigram-id>, <trigram-id>, ...`, where each trigram ID is an `AWM-NNN` card.
+- Preserve the basename from specification to story and from story to the technical refinement and story-level Kanban catalog. Refinement writes `docs/refinement/<file-name>.md` and `docs/kanban/<file-name>.md`.
 - Work test-first: RED, GREEN, REFACTOR, retaining real command evidence.
+- During refinement, select technologies, architecture, and patterns from explicit requirements and repository evidence. Decompose implementation into traceable work items with one outcome and an AI execution budget no greater than 60 minutes; split or timebox uncertain work.
+- Allocate every task through `.ai-workflow/scripts/kanban.py`; task numbering begins at `AWM-001` and uses only repository-global sequential `AWM-NNN` IDs. Product artifacts use `EPIC-NNN` and `STORY-NNN`. Never invent, reuse, or renumber these IDs without explicit human migration authority.
+- Keep each task card current as it moves through `docs/kanban/`. Respect WIP limits and never advance a blocked card or move a card to DONE without explicit Definition of Done confirmation.
+- When a decision requires a human answer, pause only the affected branch, record the structured question on its card, and ask immediately in the active session. After the answer, update affected authoritative docs and the card decision log before resuming. Silence is not approval; outside an active session, persist the question and ask it first on resume.
 - Run focused tests during development and `./gradlew check` before declaring work complete.
 - Use dedicated Git worktrees and branches for independently mergeable implementation work.
 - Do not modify unrelated user changes or weaken tests, quality gates, or security controls to obtain a pass.

@@ -50,7 +50,7 @@ The workflow orchestrator and AI Agent Monitoring Platform are separate systems.
 - allowing autonomous production deployment without authorization;
 - requiring every logical specialization to be a permanently running agent;
 - routing every message through the Manager Agent;
-- provider-specific monitoring implementation details, which are defined in [Codex Agent Monitoring — MVP Product Story](../codex-monitoring-mvp-story.md);
+- provider-specific monitoring implementation details, which must be defined by technical refinement of the approved product stories;
 - implementing non-Codex agent providers in the initial release.
 
 ## 3. Architecture principles
@@ -132,6 +132,8 @@ The workflow orchestrator and AI Agent Monitoring Platform are separate systems.
 | **Workflow execution** | One run of a workflow with a unique identity and lifecycle. |
 | **Task** | A unit of requested business or engineering value. |
 | **Work item** | An executable unit derived from a task, with ownership, dependencies, inputs, and exit criteria. |
+| **Task ID** | A repository-global, monotonically allocated `AWM-NNN` identity that is never reused. |
+| **Kanban card** | The authoritative version-controlled task-flow record containing state, blocker, ownership, decisions, timestamps, and transition history. |
 | **Stage** | A meaningful workflow phase such as refinement, implementation, review, or acceptance. |
 | **Agent role** | A logical capability and responsibility contract, not necessarily a dedicated process. |
 | **Agent execution** | One role assignment performed in an isolated agent context. |
@@ -349,6 +351,15 @@ Unrecoverable policy/system failure -> FAILED
 - Retry creates a new attempt identity and preserves the previous result.
 - Product Owner approval is the only transition from `ACCEPTING` to `COMPLETED` for an implementation workflow.
 
+### 8.3 Task Kanban states
+
+```text
+BACKLOG -> READY -> IN_PROGRESS -> VALIDATION -> REVIEW -> ACCEPTANCE -> DONE
+Any non-terminal state -> CANCELLED
+```
+
+`BLOCKED` is orthogonal task metadata rather than a Kanban column. The card remains in the stage where flow stopped, records the blocker and decision owner, and cannot advance. IN_PROGRESS, VALIDATION, and REVIEW each have WIP limit `3`; ACCEPTANCE has WIP limit `1`. All transitions are executed by the deterministic repository Kanban command and appended to the card history.
+
 ## 9. Role catalog
 
 ### 9.1 Role allocation rules
@@ -425,11 +436,16 @@ Responsibilities:
 
 - analyze stories, constraints, and dependencies;
 - identify affected components and architectural impacts;
+- inspect the current repository and select technologies from explicit requirement, compatibility, security, cost/license, operations, and testability evidence;
+- compare viable alternatives and prefer the existing approved stack unless it has a demonstrated gap;
+- propose proportional bounded contexts, module boundaries, ports/adapters, data ownership, concurrency, and integration architecture for validation by the architecture role;
+- select design patterns only for demonstrated forces and record placement, trade-offs, and the simpler rejected alternative;
 - define security, performance, data, migration, and compatibility needs;
 - propose implementation and testing strategies;
+- decompose delivery into traceable, dependency-ordered work items, each budgeted for at most 60 minutes of AI execution;
 - document risks, assumptions, and unresolved decisions in Markdown.
 
-Implementation cannot begin until mandatory refinement entry conditions pass.
+The 60-minute budget is a sizing guardrail, not a guaranteed wall-clock duration. Oversized work is split; uncertain work becomes an evidence-producing spike of at most 60 minutes or remains blocked. Implementation cannot begin until mandatory refinement entry conditions pass and every work item includes one outcome, ownership/scope, traceability, dependencies, technical constraints, RED test, validation commands, acceptance criteria, Definition of Done, time budget, and risks.
 
 ### 9.6 OpenAPI Agent
 
@@ -589,44 +605,46 @@ Tests must not be added exclusively after implementation and then represented as
 Dedicated Product Discovery trigger:
 
 ```text
-create story for "docs/stories/<file-name>.md"
+create story for "docs/specification/<file-name>.md"
 <optional observations>
 ```
 
 Example:
 
 ```text
-create story for "docs/stories/git-worktree-monitoring.md"
+create story for "docs/specification/git-worktree-monitoring.md"
 Focus the MVP on local Codex sessions.
 Include measurable acceptance criteria and explicit exclusions.
 ```
 
 Required behavior:
 
-1. Validate that the target is a normalized repository-relative Markdown path under `docs/stories/`.
-2. Reject absolute paths, path traversal, non-Markdown targets, or writes outside `docs/stories/`.
+1. Validate that the source is an existing normalized repository-relative Markdown path under `docs/specification/`.
+2. Reject absolute paths, path traversal, non-Markdown sources, or basename changes.
 3. Perform Product Owner discovery and Business Analyst clarification.
 4. Define the problem, persona, desired outcome, scope, business rules, assumptions, risks, and dependencies.
 5. Produce a testable story with acceptance criteria, success measures, Definition of Ready, and Definition of Done.
 6. Identify unresolved product decisions without inventing requirements.
-7. Create the requested story file and update `docs/README.md` when the story is authoritative.
+7. Preserve the source basename, create `docs/stories/<file-name>.md`, and update `docs/README.md` when the story is authoritative.
 
-If the target file already exists, the workflow stops and requests an explicit refine/replace decision instead of overwriting it.
+If the derived story file already exists, the workflow stops and requests an explicit refine/replace decision instead of overwriting it.
 
 ### 12.2 Implement
 
 ```text
-implement <task-id> [additional-task-ids]
+implement <trigram-id>, <trigram-id> [, <trigram-id>...]
 <optional observations>
 ```
 
 Example:
 
 ```text
-implement TASK-001 TASK-002 TASK-003
+implement AWM-008, AWM-009, AWM-010
 Use Git worktrees and follow TDD.
 Maintain backward compatibility.
 ```
+
+A trigram ID is a complete `AWM-NNN` task-card identifier. Lists are comma-separated; duplicate, unknown, blocked, or non-READY cards are rejected.
 
 Required behavior:
 
@@ -644,28 +662,30 @@ Required behavior:
 ### 12.3 Refine
 
 ```text
-refine <reference>
+refine "docs/stories/<file-name>.md"
 <optional observations>
 ```
-
-Supported references include story ID, issue ID, story name, document name, repository file path, approved documentation URL, or Product Owner discovery artifact.
 
 Example:
 
 ```text
-refine STORY-001
-Save the technical specification in docs/refinement.
+refine "docs/stories/product-discovery-input.md"
 Consider Hexagonal Architecture and Contract First.
 ```
 
 Required behavior:
 
-1. Resolve the reference and verify source authority.
+1. Validate the authoritative story path and preserve its basename.
 2. analyze functional rules, edge cases, and ambiguity.
 3. identify technical dependencies, risks, affected components, and non-functional needs.
-4. define boundaries and API contracts when applicable.
-5. define implementation, migration, testing, rollout, and observability strategies.
-6. publish traceable Markdown refinement documentation.
+4. inspect the current repository stack and select appropriate technologies using documented drivers, evidence, compatibility, security, license/cost, operational, and testing trade-offs.
+5. compare viable alternatives and justify every new dependency, replacement, or upgrade; retain the existing approved stack when no concrete gap exists.
+6. define the proportional architecture, boundaries, dependency direction, data ownership, concurrency, and API contracts when applicable.
+7. identify design patterns from demonstrated forces, document their placement and trade-offs, and record `none` when no pattern is justified.
+8. define implementation, migration, testing, rollout, rollback/recovery, and observability strategies.
+9. decompose the solution into dependency-ordered work items that each have one outcome and an AI execution budget no greater than 60 minutes.
+10. keep RED, GREEN, and REFACTOR for a behavior in the same work item; split oversized items and use a timeboxed spike when uncertainty prevents credible sizing.
+11. publish `docs/refinement/<file-name>.md`, the required `docs/kanban/<file-name>.md` task catalog, individual task cards, and the board using `.ai-workflow/templates/refinement-work-item.md` for every work item.
 
 ### 12.4 Trigger parsing rules
 
@@ -928,7 +948,11 @@ Human approval is mandatory for:
 - risk acceptance for blocking findings or failed gates;
 - access to sensitive systems or data.
 
-An approval request includes options, evidence, impact, reversibility, recommended choice, and timeout behavior. Silence is not approval. Denial or expiry leaves the affected execution blocked or cancelled according to policy.
+An approval request includes a question ID, affected task, decision owner, question, context, options and trade-offs, evidence, impact, reversibility, recommended choice, affected documents, blocking reason, and timeout behavior. Silence is not approval. Denial or expiry leaves the affected execution blocked or cancelled according to policy.
+
+During an active Codex workflow session, the agent records the question on the Kanban card and asks the human immediately. Only the affected task branch pauses. A repository cannot initiate a conversation while no session is active, so an out-of-session question is persisted and presented first when the workflow resumes.
+
+After the human answers, the responsible agent updates all affected authoritative stories, refinements, ADRs, contracts, and policies before recording the answer and changed-document paths on the card. The branch resumes only after document validation succeeds and the blocker is cleared.
 
 ## 18. Failure, retry, and resilience policy
 
@@ -984,6 +1008,9 @@ An implementation workflow is ready when:
 - architectural and API decisions required before coding are available;
 - security, privacy, performance, compatibility, and migration needs are assessed;
 - work items, ownership, dependencies, and isolation requirements are defined;
+- selected technologies, architecture, and design-pattern decisions are justified from requirements and repository evidence;
+- every work item has all mandatory assignment fields and an AI execution budget no greater than 60 minutes;
+- oversized work has been split and remaining uncertainty is isolated in a timeboxed spike or recorded as a blocker;
 - TDD and gate commands are known or the missing setup is a planned prerequisite;
 - required environments, permissions, and human approvers are available.
 
@@ -1062,19 +1089,23 @@ Numeric service objectives are decided after baseline measurements rather than i
 | ID | Decision | Status |
 |---|---|---|
 | DEC-001 | Aria is the Quality Reviewer, Yuki is the Architecture Reviewer, and Sofia is the Security Reviewer. | Accepted |
-| DEC-002 | Product Discovery trigger: `create story for "docs/stories/<file-name>.md"`. | Accepted |
+| DEC-002 | Product Discovery consumes `docs/specification/<file-name>.md` and publishes `docs/stories/<file-name>.md` with the same basename. | Accepted |
 | DEC-003 | Maximum concurrent task executions: `3`. | Accepted |
 | DEC-004 | Minimum line coverage: `95%` of the configured production-code scope. | Accepted |
 | DEC-005 | Maximum automated correction attempts per execution: `10`. | Accepted |
 | DEC-006 | The directory structure in `docs/README.md` is authoritative. | Accepted |
 | DEC-007 | Codex lifecycle command hooks plus `codex exec --json`; normalized CloudEvents JSON over loopback HTTP with bounded JSONL spool fallback. | Accepted |
 | DEC-008 | Implementation agents have full permission inside their assigned repository worktree, bounded by scope and human-approval controls. | Accepted |
+| DEC-009 | The repository-local version-controlled Kanban under `docs/kanban/` is the authoritative initial task-flow system; external systems may synchronize through adapters later. | Accepted |
+| DEC-011 | Refinement selects justified technologies, architecture, and patterns, then decomposes delivery into work items budgeted for at most 60 minutes of AI execution; the budget is a sizing guardrail, not a duration guarantee. | Accepted |
+| DEC-012 | Tasks use serialized repository-global sequential IDs beginning at `AWM-001`; product identifiers use the separate `EPIC-NNN` and `STORY-NNN` namespaces; retired IDs are never reused. | Accepted |
+| DEC-013 | Human questions are recorded on the affected card and asked immediately in an active session; answers update authoritative docs and the decision log before the branch resumes. | Accepted |
+| DEC-014 | Refinement consumes a story path and publishes the technical specification under `docs/refinement/` plus the same-basename task catalog under `docs/kanban/`; implementation accepts comma-separated `AWM-NNN` trigram IDs and changes the project. | Accepted |
 
 ### 26.2 Decisions still pending
 
 | ID | Decision | Owner | Blocks |
 |---|---|---|---|
-| DEC-009 | Select authoritative task and artifact systems for the initial release. | Product/Platform | Trigger resolution |
 | DEC-010 | Define event and evidence retention, access, and deletion policies. | Product/Security | Operational readiness |
 
 ## 27. Recommended implementation sequence

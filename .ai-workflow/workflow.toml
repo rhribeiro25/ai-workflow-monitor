@@ -1,6 +1,6 @@
 [workflow]
 id = "ai-workflow-monitor-software-delivery"
-version = 1
+version = 4
 status = "active"
 architecture_document = "docs/architecture/hybrid-multi-agent-workflow.md"
 manager_agent = "workflow_manager"
@@ -12,29 +12,47 @@ fail_closed = true
 provider = "CODEX"
 
 [paths]
+specifications = "docs/specification"
 stories = "docs/stories"
 refinements = "docs/refinement"
 contracts = "docs/contracts"
 architecture_decisions = "docs/architecture/decisions"
 acceptance_reports = "docs/reports/{task_id}/{workflow_execution_id}/acceptance-report.md"
 runtime_evidence = "build/ai-workflow/{workflow_execution_id}"
+kanban = "docs/kanban"
+kanban_cards = "docs/kanban/tasks"
+kanban_board = "docs/kanban/board.md"
+task_sequence = ".ai-workflow/task-sequence.toml"
 
 [triggers.create_story]
-syntax = 'create story for "docs/stories/<file-name>.md"'
+syntax = 'create story for "docs/specification/<file-name>.md"'
 flow = "create_story"
-idempotency_scope = "request-and-target-path"
-target_pattern = '^docs/stories/[a-z0-9][a-z0-9-]*\.md$'
-existing_target = "block-and-request-refine-or-replace-decision"
+idempotency_scope = "source-revision-and-output-path"
+source_pattern = '^docs/specification/[a-z0-9][a-z0-9-]*\.md$'
+output_template = "docs/stories/{file_name}.md"
+same_basename = true
+existing_output = "block-and-request-refine-or-replace-decision"
 
 [triggers.refine]
-syntax = "refine <reference>"
+syntax = 'refine "docs/stories/<file-name>.md"'
 flow = "refine"
-idempotency_scope = "request-and-reference-version"
+idempotency_scope = "story-revision-and-output-path"
+source_pattern = '^docs/stories/[a-z0-9][a-z0-9-]*\.md$'
+output_template = "docs/kanban/{file_name}.md"
+technical_output_template = "docs/refinement/{file_name}.md"
+same_basename = true
+existing_output = "update-in-place-preserving-task-history"
 
 [triggers.implement]
-syntax = "implement <task-id> [additional-task-ids]"
+syntax = "implement <trigram-id>, <trigram-id> [, <trigram-id>...]"
 flow = "implement"
 idempotency_scope = "request-task-set-and-revision"
+task_id_pattern = '^AWM-\d{3,}$'
+trigram_id_format = "AWM-NNN"
+list_pattern = '^AWM-\d{3,}(,\s*AWM-\d{3,})*$'
+separator = ","
+minimum_tasks = 1
+output = "project"
 
 [flows.create_story]
 stages = [
@@ -52,6 +70,7 @@ stages = [
   "technical_refinement",
   "architecture_definition",
   "openapi_contract",
+  "kanban_publish",
 ]
 
 [flows.implement]
@@ -62,6 +81,7 @@ stages = [
   "technical_refinement",
   "architecture_definition",
   "openapi_contract",
+  "kanban_publish",
   "execution_plan",
   "worktree_allocation",
   "unit_test_red",
@@ -91,7 +111,15 @@ mode = "hierarchical"
 depends_on = []
 condition = "always"
 mandatory = true
-outputs = ["request-id", "task-set", "dependency-graph", "initial-state"]
+outputs = [
+  "request-id",
+  "normalized-trigger",
+  "validated-source",
+  "derived-output-paths",
+  "task-set",
+  "dependency-graph",
+  "initial-state",
+]
 
 [[stages]]
 id = "product_discovery"
@@ -124,7 +152,7 @@ mode = "sequential"
 depends_on = ["business_analysis"]
 condition = "create-story-trigger"
 mandatory = true
-outputs = ["docs/stories/<file-name>.md", "docs-index-update"]
+outputs = ["source-specification", "docs/stories/<file-name>.md", "docs-index-update"]
 
 [[stages]]
 id = "technical_refinement"
@@ -135,7 +163,17 @@ mode = "sequential"
 depends_on = ["business_analysis"]
 condition = "refinement-missing-stale-or-refine-trigger"
 mandatory = true
-outputs = ["technical-specification", "implementation-slices", "test-strategy", "risk-register"]
+outputs = [
+  "technical-specification",
+  "docs/refinement/<file-name>.md",
+  "technology-selection",
+  "architecture-blueprint",
+  "design-pattern-rationale",
+  "one-hour-ai-work-items",
+  "work-item-dependency-graph",
+  "test-strategy",
+  "risk-register",
+]
 
 [[stages]]
 id = "architecture_definition"
@@ -165,10 +203,27 @@ name = "Work-item plan and ownership"
 agent = "workflow_manager"
 skill = "hybrid-workflow-orchestration"
 mode = "hierarchical"
-depends_on = ["architecture_definition", "openapi_contract"]
+depends_on = ["kanban_publish"]
 condition = "implement-trigger"
 mandatory = true
 outputs = ["work-items", "owners", "dependency-order", "integration-order", "resource-plan"]
+
+[[stages]]
+id = "kanban_publish"
+name = "Sequential task allocation and Kanban publication"
+agent = "technical_refiner"
+skill = "technical-refinement"
+mode = "deterministic"
+depends_on = ["architecture_definition", "openapi_contract"]
+condition = "refine-or-implement-trigger"
+mandatory = true
+outputs = [
+  "docs/kanban/<file-name>.md",
+  "awm-task-ids",
+  "kanban-cards",
+  "kanban-board",
+  "task-sequence",
+]
 
 [[stages]]
 id = "worktree_allocation"
@@ -432,6 +487,105 @@ repeat_without_new_evidence = "escalate"
 scope_expansion = "human-approval"
 eleventh_attempt = "human-approval"
 
+[refinement_policy]
+technology_selection_required = true
+technology_evidence_required = true
+alternative_comparison_required = true
+architecture_selection_required = true
+design_pattern_selection_required = true
+pattern_force_and_tradeoff_required = true
+ai_work_item_target_minutes = 60
+ai_work_item_maximum_minutes = 60
+oversized_work_item_action = "split-or-block"
+uncertain_work_item_action = "split-or-create-timeboxed-spike"
+estimation_is_commitment = false
+required_work_item_fields = [
+  "id",
+  "outcome",
+  "requirement_traceability",
+  "dependencies",
+  "owner",
+  "file_or_component_scope",
+  "technology_and_architecture_constraints",
+  "design_patterns",
+  "tdd_red_test",
+  "test_commands",
+  "acceptance_criteria",
+  "definition_of_done",
+  "ai_execution_budget_minutes",
+  "risks_and_assumptions",
+]
+
+[interaction_policy]
+delivery_during_active_session = "ask-immediately"
+outside_active_session = "persist-question-and-ask-on-resume"
+pause_scope = "affected-task-branch-only"
+silence_is_approval = false
+record_question_on_kanban_card = true
+update_authoritative_docs_after_answer = true
+update_kanban_decision_log_after_answer = true
+resume_only_after_persisted_updates = true
+question_types = [
+  "missing-required-input",
+  "trigger-ambiguity",
+  "unresolved-product-decision",
+  "business-ambiguity",
+  "material-architecture-choice",
+  "security-or-privacy-decision",
+  "scope-expansion",
+  "risk-acceptance",
+]
+required_question_fields = [
+  "question_id",
+  "task_id",
+  "decision_owner",
+  "question",
+  "context",
+  "options_and_tradeoffs",
+  "recommended_option",
+  "affected_docs",
+  "blocking_reason",
+]
+
+[task_id_policy]
+prefix = "AWM"
+trigram = "AWM"
+numeric_width = 3
+first_number = 1
+format = "AWM-NNN"
+sequence_scope = "repository-global"
+allocation = "serialized-deterministic-allocator"
+registry = ".ai-workflow/task-sequence.toml"
+reuse_retired_ids = false
+manual_id_creation = false
+
+[kanban_policy]
+board = "docs/kanban/board.md"
+card_pattern = "docs/kanban/tasks/AWM-NNN.md"
+columns = ["BACKLOG", "READY", "IN_PROGRESS", "VALIDATION", "REVIEW", "ACCEPTANCE", "DONE", "CANCELLED"]
+blocked_is_flag = true
+in_progress_wip_limit = 3
+validation_wip_limit = 3
+review_wip_limit = 3
+acceptance_wip_limit = 1
+transition_history_required = true
+decision_log_required = true
+timestamps_required = true
+done_requires_definition_of_done = true
+required_card_fields = [
+  "task_id",
+  "title",
+  "state",
+  "blocked",
+  "owner",
+  "priority",
+  "class_of_service",
+  "dependencies",
+  "ai_execution_budget_minutes",
+  "created_at",
+  "updated_at",
+]
+
 [worktree_policy]
 required_for_modifying_work_items = true
 branch_pattern = "story/<task-id>-<slice-name>"
@@ -498,6 +652,13 @@ approver = "human"
 [[quality_gates]]
 id = "workflow-configuration"
 command = "python3 .ai-workflow/scripts/validate_workflow.py"
+mandatory = true
+availability = "configured"
+evidence = ["exit-code", "stdout"]
+
+[[quality_gates]]
+id = "kanban-consistency"
+command = "python3 .ai-workflow/scripts/kanban.py validate"
 mandatory = true
 availability = "configured"
 evidence = ["exit-code", "stdout"]
