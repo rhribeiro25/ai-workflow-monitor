@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | Work item ID | `<allocate with: python3 .ai-workflow/scripts/kanban.py allocate ...>` |
+| Task type | `<DECISION, IMPLEMENTATION, SPIKE, or REFINEMENT>` |
 | Outcome | `<one observable outcome>` |
 | Owner | `<agent or role>` |
 | AI execution budget | `<= 60 minutes` |

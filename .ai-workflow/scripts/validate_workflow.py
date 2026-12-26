@@ -217,7 +217,7 @@ def validate_workflow(path: Path, repo_root: Path) -> list[str]:
             "syntax": 'refine "docs/stories/<file-name>.md"',
             "source_pattern": r"^docs/stories/[a-z0-9][a-z0-9-]*\.md$",
             "output_template": "docs/kanban/{file_name}.md",
-            "technical_output_template": "docs/refinement/{file_name}.md",
+            "task_catalog_template": "docs/kanban/{file_name}-tasks.md",
             "same_basename": True,
         },
         "implement": {
@@ -227,6 +227,7 @@ def validate_workflow(path: Path, repo_root: Path) -> list[str]:
             "list_pattern": r"^AWM-\d{3,}(,\s*AWM-\d{3,})*$",
             "separator": ",",
             "minimum_tasks": 1,
+            "maximum_tasks": 3,
             "output": "project",
         },
     }
@@ -395,6 +396,66 @@ def validate_workflow(path: Path, repo_root: Path) -> list[str]:
     ):
         if kanban.get(flag) is not True:
             errors.append(f"kanban_policy.{flag} must be true")
+
+    worktree = data.get("worktree_policy", {})
+    expected_worktree_values = {
+        "required_for_modifying_work_items": True,
+        "max_active_implementation_worktrees": 3,
+        "one_task_per_worktree": True,
+        "eligible_kanban_state": "READY",
+        "blocked_tasks_allowed": False,
+        "state_after_allocation": "IN_PROGRESS",
+        "base_ref": "main",
+        "branch_pattern": "task/<task-id>",
+        "worktree_pattern": "../ai-workflow-monitor-<lowercase-task-id>",
+        "allocator_command": (
+            "python3 .ai-workflow/scripts/worktree.py allocate "
+            "<task-ids> --now <iso-8601-utc>"
+        ),
+        "status_command": "python3 .ai-workflow/scripts/worktree.py status",
+        "validation_command": "python3 .ai-workflow/scripts/worktree.py validate",
+        "serialized_allocation": True,
+        "clean_base_worktree_required": True,
+        "exclusive_lease": True,
+    }
+    for key, expected in expected_worktree_values.items():
+        if worktree.get(key) != expected:
+            errors.append(
+                f"worktree_policy.{key} must equal {expected!r}, "
+                f"found {worktree.get(key)!r}"
+            )
+
+    documentation = data.get("documentation_policy", {})
+    expected_documentation_values = {
+        "root": "docs",
+        "required_language": "English",
+        "language_code": "en",
+        "non_english_action": "block-and-request-translation",
+        "validator_command": "python3 .ai-workflow/scripts/validate_docs.py",
+    }
+    for key, expected in expected_documentation_values.items():
+        if documentation.get(key) != expected:
+            errors.append(
+                f"documentation_policy.{key} must equal {expected!r}, "
+                f"found {documentation.get(key)!r}"
+            )
+
+    readiness = data.get("readiness_policy", {})
+    expected_readiness_values = {
+        "implementation_task_types": ["IMPLEMENTATION", "SPIKE"],
+        "ready_requires_unblocked": True,
+        "ready_requires_dependencies_satisfied": True,
+        "ready_requires_approved_human_decisions": True,
+        "independent_tasks_continue_when_others_blocked": True,
+        "blocked_resolution": "ask-human-immediately-update-docs-and-revalidate",
+        "silent_default_decisions": False,
+    }
+    for key, expected in expected_readiness_values.items():
+        if readiness.get(key) != expected:
+            errors.append(
+                f"readiness_policy.{key} must equal {expected!r}, "
+                f"found {readiness.get(key)!r}"
+            )
 
     technical_refinement = stage_by_id.get("technical_refinement", {})
     refinement_outputs = set(technical_refinement.get("outputs", []))

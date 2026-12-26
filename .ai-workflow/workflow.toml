@@ -1,6 +1,6 @@
 [workflow]
 id = "ai-workflow-monitor-software-delivery"
-version = 4
+version = 6
 status = "active"
 architecture_document = "docs/architecture/hybrid-multi-agent-workflow.md"
 manager_agent = "workflow_manager"
@@ -14,7 +14,6 @@ provider = "CODEX"
 [paths]
 specifications = "docs/specification"
 stories = "docs/stories"
-refinements = "docs/refinement"
 contracts = "docs/contracts"
 architecture_decisions = "docs/architecture/decisions"
 acceptance_reports = "docs/reports/{task_id}/{workflow_execution_id}/acceptance-report.md"
@@ -39,7 +38,7 @@ flow = "refine"
 idempotency_scope = "story-revision-and-output-path"
 source_pattern = '^docs/stories/[a-z0-9][a-z0-9-]*\.md$'
 output_template = "docs/kanban/{file_name}.md"
-technical_output_template = "docs/refinement/{file_name}.md"
+task_catalog_template = "docs/kanban/{file_name}-tasks.md"
 same_basename = true
 existing_output = "update-in-place-preserving-task-history"
 
@@ -52,6 +51,7 @@ trigram_id_format = "AWM-NNN"
 list_pattern = '^AWM-\d{3,}(,\s*AWM-\d{3,})*$'
 separator = ","
 minimum_tasks = 1
+maximum_tasks = 3
 output = "project"
 
 [flows.create_story]
@@ -165,7 +165,7 @@ condition = "refinement-missing-stale-or-refine-trigger"
 mandatory = true
 outputs = [
   "technical-specification",
-  "docs/refinement/<file-name>.md",
+  "docs/kanban/<file-name>.md",
   "technology-selection",
   "architecture-blueprint",
   "design-pattern-rationale",
@@ -219,6 +219,7 @@ condition = "refine-or-implement-trigger"
 mandatory = true
 outputs = [
   "docs/kanban/<file-name>.md",
+  "docs/kanban/<file-name>-tasks.md",
   "awm-task-ids",
   "kanban-cards",
   "kanban-board",
@@ -234,7 +235,15 @@ mode = "deterministic"
 depends_on = ["execution_plan"]
 condition = "implement-trigger"
 mandatory = true
-outputs = ["branch", "worktree", "lease", "ports", "containers", "database-resources"]
+outputs = [
+  "active-implementation-count-max-3",
+  "branch",
+  "worktree",
+  "exclusive-lease",
+  "ports",
+  "containers",
+  "database-resources",
+]
 
 [[stages]]
 id = "unit_test_red"
@@ -547,6 +556,22 @@ required_question_fields = [
   "blocking_reason",
 ]
 
+[documentation_policy]
+root = "docs"
+required_language = "English"
+language_code = "en"
+non_english_action = "block-and-request-translation"
+validator_command = "python3 .ai-workflow/scripts/validate_docs.py"
+
+[readiness_policy]
+implementation_task_types = ["IMPLEMENTATION", "SPIKE"]
+ready_requires_unblocked = true
+ready_requires_dependencies_satisfied = true
+ready_requires_approved_human_decisions = true
+independent_tasks_continue_when_others_blocked = true
+blocked_resolution = "ask-human-immediately-update-docs-and-revalidate"
+silent_default_decisions = false
+
 [task_id_policy]
 prefix = "AWM"
 trigram = "AWM"
@@ -588,8 +613,19 @@ required_card_fields = [
 
 [worktree_policy]
 required_for_modifying_work_items = true
-branch_pattern = "story/<task-id>-<slice-name>"
-worktree_pattern = "../ai-workflow-monitor-<task-id>-<slice-name>"
+max_active_implementation_worktrees = 3
+one_task_per_worktree = true
+eligible_kanban_state = "READY"
+blocked_tasks_allowed = false
+state_after_allocation = "IN_PROGRESS"
+base_ref = "main"
+branch_pattern = "task/<task-id>"
+worktree_pattern = "../ai-workflow-monitor-<lowercase-task-id>"
+allocator_command = "python3 .ai-workflow/scripts/worktree.py allocate <task-ids> --now <iso-8601-utc>"
+status_command = "python3 .ai-workflow/scripts/worktree.py status"
+validation_command = "python3 .ai-workflow/scripts/worktree.py validate"
+serialized_allocation = true
+clean_base_worktree_required = true
 exclusive_lease = true
 shared_build_directories = false
 shared_ports = false
@@ -662,6 +698,20 @@ command = "python3 .ai-workflow/scripts/kanban.py validate"
 mandatory = true
 availability = "configured"
 evidence = ["exit-code", "stdout"]
+
+[[quality_gates]]
+id = "worktree-isolation"
+command = "python3 .ai-workflow/scripts/worktree.py validate"
+mandatory = true
+availability = "configured"
+evidence = ["exit-code", "stdout", "git-worktree-list"]
+
+[[quality_gates]]
+id = "documentation-language"
+command = "python3 .ai-workflow/scripts/validate_docs.py"
+mandatory = true
+availability = "configured"
+evidence = ["exit-code", "stdout", "file-and-line"]
 
 [[quality_gates]]
 id = "build"

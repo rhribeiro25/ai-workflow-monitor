@@ -644,7 +644,7 @@ Use Git worktrees and follow TDD.
 Maintain backward compatibility.
 ```
 
-A trigram ID is a complete `AWM-NNN` task-card identifier. Lists are comma-separated; duplicate, unknown, blocked, or non-READY cards are rejected.
+A trigram ID is a complete `AWM-NNN` task-card identifier. Lists contain one to three comma-separated IDs; duplicate, unknown, blocked, or non-READY cards are rejected.
 
 Required behavior:
 
@@ -685,7 +685,7 @@ Required behavior:
 8. define implementation, migration, testing, rollout, rollback/recovery, and observability strategies.
 9. decompose the solution into dependency-ordered work items that each have one outcome and an AI execution budget no greater than 60 minutes.
 10. keep RED, GREEN, and REFACTOR for a behavior in the same work item; split oversized items and use a timeboxed spike when uncertainty prevents credible sizing.
-11. publish `docs/refinement/<file-name>.md`, the required `docs/kanban/<file-name>.md` task catalog, individual task cards, and the board using `.ai-workflow/templates/refinement-work-item.md` for every work item.
+11. publish the `docs/kanban/<file-name>.md` technical dossier, the required `docs/kanban/<file-name>-tasks.md` catalog, individual task cards, and the board using `.ai-workflow/templates/refinement-work-item.md` for every work item.
 
 ### 12.4 Trigger parsing rules
 
@@ -705,7 +705,7 @@ Required behavior:
                                   |
              +--------------------+--------------------+
              |                    |                    |
-          TASK-001             TASK-002             TASK-003
+           AWM-001              AWM-002              AWM-003
              |                    |                    |
        branch/worktree      branch/worktree      branch/worktree
        agent context        agent context        agent context
@@ -722,6 +722,7 @@ Every modifying work item has:
 
 - unique workflow, task, work item, attempt, and agent execution IDs;
 - dedicated Git branch and worktree;
+- exactly one `AWM-NNN` task per `task/AWM-NNN` branch and sibling `../ai-workflow-monitor-awm-nnn` worktree;
 - explicit owned files or components;
 - independent agent context and activity stream;
 - isolated build outputs and temporary files;
@@ -741,6 +742,9 @@ execution:
 ```
 
 - Capacity may be lowered by project or environment but must not exceed `3` without a new approved architecture decision.
+- Allocation is serialized under the shared Git directory and counts active implementation branches from `git worktree list`; the base worktree is not implementation capacity.
+- Only unblocked `READY` cards can be allocated. Successful allocation records branch/worktree metadata and moves the card to `IN_PROGRESS`.
+- The preflight rejects the entire request before creation when capacity, card, branch, path, or clean-base invariants fail.
 - Dependent work items do not execute concurrently unless their interfaces and integration order are safely isolated.
 - Failure cancels only dependent work, not unrelated work.
 - The orchestrator uses leases or equivalent ownership controls to prevent two agents from mutating one worktree.
@@ -1100,7 +1104,10 @@ Numeric service objectives are decided after baseline measurements rather than i
 | DEC-011 | Refinement selects justified technologies, architecture, and patterns, then decomposes delivery into work items budgeted for at most 60 minutes of AI execution; the budget is a sizing guardrail, not a duration guarantee. | Accepted |
 | DEC-012 | Tasks use serialized repository-global sequential IDs beginning at `AWM-001`; product identifiers use the separate `EPIC-NNN` and `STORY-NNN` namespaces; retired IDs are never reused. | Accepted |
 | DEC-013 | Human questions are recorded on the affected card and asked immediately in an active session; answers update authoritative docs and the decision log before the branch resumes. | Accepted |
-| DEC-014 | Refinement consumes a story path and publishes the technical specification under `docs/refinement/` plus the same-basename task catalog under `docs/kanban/`; implementation accepts comma-separated `AWM-NNN` trigram IDs and changes the project. | Accepted |
+| DEC-014 | Refinement consumes a story path and publishes the technical dossier plus task catalog under `docs/kanban/`; `docs/refinement/` is not used. Implementation accepts comma-separated `AWM-NNN` trigram IDs and changes the project. | Accepted |
+| DEC-015 | Implementation uses one `task/AWM-NNN` branch and sibling worktree per READY/unblocked card, with serialized deterministic allocation and a hard maximum of three active implementation worktrees. | Accepted |
+| DEC-016 | Every artifact under `docs/` is written in English and a deterministic documentation-language gate blocks known non-English content. | Accepted |
+| DEC-017 | Cards are typed as DECISION, IMPLEMENTATION, SPIKE, or REFINEMENT; only IMPLEMENTATION and SPIKE cards may enter Git worktrees, while independent eligible work continues when unrelated decisions are blocked. | Accepted |
 
 ### 26.2 Decisions still pending
 

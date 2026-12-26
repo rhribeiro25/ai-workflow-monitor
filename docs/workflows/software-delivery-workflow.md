@@ -14,17 +14,19 @@ refine "docs/stories/<file-name>.md"
 implement <trigram-id>, <trigram-id> [, <trigram-id>...]
 ```
 
-`<trigram-id>` means a complete `AWM-NNN` task-card ID. The implementation list is comma-separated; whitespace around commas is allowed.
+`<trigram-id>` means a complete `AWM-NNN` task-card ID. The implementation list contains one to three comma-separated IDs; whitespace around commas is allowed.
 
 | Trigger | Required input | Primary output |
 |---|---|---|
 | `create story` | `docs/specification/<file-name>.md` | `docs/stories/<file-name>.md` |
-| `refine` | `docs/stories/<file-name>.md` | `docs/kanban/<file-name>.md`, plus `docs/refinement/<file-name>.md` |
-| `implement` | One or more READY, unblocked `AWM-NNN` cards | Project files, tests, evidence, reviews, and acceptance report |
+| `refine` | `docs/stories/<file-name>.md` | `docs/kanban/<file-name>.md` plus `docs/kanban/<file-name>-tasks.md` |
+| `implement` | One to three READY, unblocked `AWM-NNN` cards | Project files, tests, evidence, reviews, and acceptance report |
 
 The basename is invariant between input and documentation outputs. Missing sources, path traversal, basename drift, malformed or duplicate IDs, unknown cards, blocked cards, and cards outside `READY` stop the affected flow.
 
 If the trigger is syntactically valid but the source lacks a required product, architecture, security, scope, or acceptance decision, the workflow records a structured question, blocks only the affected story/task, and asks the user immediately in the active session. After the answer, it updates the source and all derived documents before resuming; silence is not approval.
+
+Blocked work never makes an unsupported transition to READY. Independent tasks whose dependencies and decisions are satisfied continue normally. Cards are typed so that human `DECISION` work and documentation `REFINEMENT` work cannot accidentally enter implementation worktrees; only `IMPLEMENTATION` and `SPIKE` cards are eligible.
 
 Invoke `$hybrid-workflow-orchestration` explicitly when you want the complete governed flow. Ordinary questions and small edits do not automatically start the delivery workflow.
 
@@ -53,13 +55,18 @@ Conditional stages are recorded as `NOT_APPLICABLE` with an evaluated reason. Mi
 - Reviewers: Aria for quality, Yuki for architecture, Sofia for security.
 - Only the Product Owner can approve final acceptance.
 - Modifying work items require dedicated branches/worktrees and exclusive ownership.
+- Implementation allocation is serialized and fail-closed: only READY/unblocked cards qualify, one task owns each `task/AWM-NNN` branch and `../ai-workflow-monitor-awm-nnn` worktree, the base worktree must be clean, and no more than three implementation worktrees may be active.
 - Mandatory human approvals cover material architecture, breaking APIs, destructive data operations, production, security-sensitive changes, business ambiguity, scope expansion, and risk acceptance.
+- Every document under `docs/` must be English; the deterministic language gate blocks non-English content.
+- Only `IMPLEMENTATION` and `SPIKE` cards are implementation-worktree eligible. `DECISION` and `REFINEMENT` cards use the documentation flow even when READY.
 
 ## Deterministic validation
 
 ```bash
 python3 .ai-workflow/scripts/validate_workflow.py
 python3 .ai-workflow/scripts/kanban.py validate
+python3 .ai-workflow/scripts/worktree.py validate
+python3 .ai-workflow/scripts/validate_docs.py
 python3 -m unittest discover -s .ai-workflow/tests -p 'test_*.py'
 ```
 
@@ -73,6 +80,8 @@ The workflow configures all required gates. Current Gradle task discovery shows:
 |---|---|---|
 | Workflow configuration | `python3 .ai-workflow/scripts/validate_workflow.py` | Available |
 | Kanban consistency | `python3 .ai-workflow/scripts/kanban.py validate` | Available |
+| Worktree isolation | `python3 .ai-workflow/scripts/worktree.py validate` | Available |
+| Documentation language | `python3 .ai-workflow/scripts/validate_docs.py` | Available |
 | Build | `./gradlew assemble` | Available |
 | Unit tests | `./gradlew test` | Available |
 | Documentation | `git diff --check` | Available |
@@ -91,8 +100,8 @@ Configuration does not claim unavailable tools have passed. Adding the missing G
 - Plans and evidence: `build/ai-workflow/<workflow-execution-id>/`
 - Product stories: `docs/stories/`
 - Source specifications: `docs/specification/`
-- Technical refinements: `docs/refinement/<file-name>.md`
-- Story-level task catalogs: `docs/kanban/<file-name>.md`
+- Technical dossiers: `docs/kanban/<file-name>.md`
+- Story-level task catalogs: `docs/kanban/<file-name>-tasks.md`
 - Contracts: `docs/contracts/`
 - Architecture decisions: `docs/architecture/decisions/`
 - Acceptance reports: `docs/reports/<task-id>/<workflow-execution-id>/acceptance-report.md`
@@ -101,6 +110,24 @@ Configuration does not claim unavailable tools have passed. Adding the missing G
 - Kanban methodology and board: `docs/kanban/`
 - Task sequence registry: `.ai-workflow/task-sequence.toml`
 - Deterministic task/Kanban command: `.ai-workflow/scripts/kanban.py`
+- Deterministic implementation-worktree command: `.ai-workflow/scripts/worktree.py`
+
+## Worktree allocation
+
+Inspect capacity:
+
+```bash
+python3 .ai-workflow/scripts/worktree.py status
+```
+
+Allocate one to three eligible tasks in one preflighted batch:
+
+```bash
+python3 .ai-workflow/scripts/worktree.py allocate AWM-008 AWM-009 AWM-010 \
+  --now "<ISO-8601 UTC>"
+```
+
+The command counts real `git worktree list` entries whose branches match `task/AWM-NNN`. It rejects a fourth active implementation, a dirty base worktree, blocked/non-READY cards, duplicate IDs, existing branches, or existing target paths. Successful allocation records the branch/worktree on each card and moves it to `IN_PROGRESS`.
 
 Runtime evidence must exclude credentials, environment values, raw prompt/response bodies, and unbounded tool output.
 

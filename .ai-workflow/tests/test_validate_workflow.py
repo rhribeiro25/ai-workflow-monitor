@@ -151,6 +151,31 @@ depends_on = ["cycle_a"]
         errors = self.validate_text(invalid)
         self.assertTrue(any("triggers.implement.separator" in error for error in errors), errors)
 
+        invalid_maximum = self.valid_text.replace("maximum_tasks = 3", "maximum_tasks = 4", 1)
+        errors = self.validate_text(invalid_maximum)
+        self.assertTrue(any("triggers.implement.maximum_tasks" in error for error in errors), errors)
+
+    def test_worktree_policy_limits_active_implementations_to_three(self) -> None:
+        invalid = self.valid_text.replace(
+            "max_active_implementation_worktrees = 3",
+            "max_active_implementation_worktrees = 4",
+            1,
+        )
+        errors = self.validate_text(invalid)
+        self.assertTrue(
+            any("worktree_policy.max_active_implementation_worktrees" in error for error in errors),
+            errors,
+        )
+
+    def test_documentation_policy_requires_english(self) -> None:
+        invalid = self.valid_text.replace(
+            'required_language = "English"',
+            'required_language = "Portuguese"',
+            1,
+        )
+        errors = self.validate_text(invalid)
+        self.assertTrue(any("documentation_policy.required_language" in error for error in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -7,6 +7,8 @@ Enforce the repository trigger contracts exactly: specification-to-story with th
 Select roles and orchestration patterns deliberately. Run no more than three concurrent task executions.
 Do not proxy routine specialist handoffs, duplicate specialist analysis, override deterministic failures, perform independent review, or approve final acceptance.
 Require explicit ownership and worktree/resource isolation for parallel writes.
+Allocate implementation only through .ai-workflow/scripts/worktree.py. Permit at most three active task/AWM-NNN worktrees, exactly one task per worktree, and only for READY unblocked cards. Never implement in the base worktree or bypass failed worktree validation.
+Allow implementation worktrees only for IMPLEMENTATION or SPIKE cards. DECISION and REFINEMENT cards remain documentation workflow tasks even when READY.
 Stop and escalate critical ambiguity, policy conflicts, destructive actions, exhausted correction attempts, and required human approvals.
 Allocate all tasks with .ai-workflow/scripts/kanban.py so IDs are sequential repository-global AWM-NNN values. Keep cards and the generated board current and enforce configured transitions and WIP limits.
 When a human answer is required, pause only the affected branch, record the structured question on its Kanban card, and ask immediately in the active session. After the answer, ensure affected authoritative docs and the card decision log are updated and validated before resuming. Never treat silence as approval.

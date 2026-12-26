@@ -4,7 +4,7 @@
 
 This directory is the authoritative task-flow record for AI Workflow Monitor. Every refinable or implementable work item receives one repository-global `AWM-NNN` ID and one version-controlled card under `tasks/`. The generated [board](board.md) is a projection of those cards.
 
-Each `refine "docs/stories/<file-name>.md"` also publishes a same-basename story-level task catalog at `docs/kanban/<file-name>.md`; the catalog defines decomposition and dependencies, while `tasks/AWM-NNN.md` records each task's live execution state and history.
+Each `refine "docs/stories/<file-name>.md"` publishes a technical dossier at `docs/kanban/<file-name>.md` and a task catalog at `docs/kanban/<file-name>-tasks.md`; the catalog defines decomposition and dependencies, while `tasks/AWM-NNN.md` records each task's live execution state and history.
 
 ## Flow
 
@@ -73,6 +73,29 @@ python3 .ai-workflow/scripts/kanban.py move AWM-001 IN_PROGRESS \
 
 Moving to `DONE` additionally requires `--definition-of-done-confirmed`. Every transition is appended to the card and the board is rebuilt. Never edit generated board membership manually; update the card through the deterministic command.
 
+## Implementation worktrees
+
+Implementation never runs in the base worktree. Allocate one to three READY, unblocked cards with:
+
+```bash
+python3 .ai-workflow/scripts/worktree.py allocate AWM-008 AWM-009 AWM-010 \
+  --now "<ISO-8601 UTC>"
+```
+
+Each task receives branch `task/AWM-NNN` and sibling worktree `../ai-workflow-monitor-awm-nnn`. Allocation is serialized through the shared Git directory and checks actual `git worktree list` capacity. A successful allocation records both values on the card and moves it to `IN_PROGRESS`. A fourth active implementation, a dirty base, a blocked/non-READY card, duplicate ID, existing branch, or existing path blocks the whole preflight.
+
+```bash
+python3 .ai-workflow/scripts/worktree.py status
+python3 .ai-workflow/scripts/worktree.py validate
+```
+
 ## Stored methodology data
 
 Each card retains state, blocker, owner, priority, class of service, dependencies, AI budget, worktree/branch assignment, timestamps, transition history, open questions, decisions, updated-document references, and Definition of Done status. These records support flow analysis without persisting prompts, secrets, or raw tool output.
+
+Task types prevent false readiness:
+
+- `DECISION`: human/product/security decision work; never receives an implementation worktree.
+- `IMPLEMENTATION`: project-changing work eligible for a worktree when READY and unblocked.
+- `SPIKE`: bounded evidence-producing project work eligible for a worktree.
+- `REFINEMENT`: documentation and decomposition work; never receives an implementation worktree.

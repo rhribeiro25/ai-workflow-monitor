@@ -15,6 +15,7 @@ For `create story for "docs/specification/<file-name>.md"`:
 - Include Definition of Ready, Definition of Done, traceability, and unresolved decisions.
 - Do not invent unavailable Codex fields or implementation commitments.
 - Update `docs/README.md` after creating the authoritative story and retain traceability to the source specification.
+- Write the story and all related documentation in English; non-English source material may be translated, but meaning and traceability must be preserved.
 
 For final acceptance, use `$product-acceptance` instead.
 

@@ -140,6 +140,27 @@ class KanbanTest(unittest.TestCase):
         errors = self.kanban.validate_repository(self.root)
         self.assertTrue(any("missing persisted task IDs" in error for error in errors), errors)
 
+    def test_assigns_branch_and_worktree_to_a_ready_task(self) -> None:
+        task_id = self.allocate()
+        self.kanban.move_task(
+            self.root,
+            task_id,
+            to_state="READY",
+            actor="workflow_manager",
+            reason="Ready",
+            now="2026-12-26T12:05:00Z",
+        )
+        self.kanban.assign_worktree(
+            self.root,
+            task_id,
+            branch="task/AWM-001",
+            worktree="../ai-workflow-monitor-awm-001",
+            now="2026-12-26T12:06:00Z",
+        )
+        card = (self.root / "docs/kanban/tasks/AWM-001.md").read_text(encoding="utf-8")
+        self.assertIn("| Branch | task/AWM-001 |", card)
+        self.assertIn("| Worktree | ../ai-workflow-monitor-awm-001 |", card)
+
 
 if __name__ == "__main__":
     unittest.main()

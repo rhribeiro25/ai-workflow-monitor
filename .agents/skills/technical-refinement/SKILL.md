@@ -5,7 +5,7 @@ description: Refine an approved story into an implementation-ready technical spe
 
 # Technical refinement
 
-The governed trigger is `refine "docs/stories/<file-name>.md"`. Validate the story path, preserve its basename, save the technical specification as `docs/refinement/<file-name>.md`, and publish the task/dependency catalog as `docs/kanban/<file-name>.md`.
+The governed trigger is `refine "docs/stories/<file-name>.md"`. Validate the story path, preserve its basename, save the technical dossier as `docs/kanban/<file-name>.md`, and publish the task/dependency catalog as `docs/kanban/<file-name>-tasks.md`. Never create `docs/refinement/`.
 
 Read the approved story and relevant architecture decisions before proposing implementation.
 
@@ -18,8 +18,9 @@ Read the approved story and relevant architecture decisions before proposing imp
 - Specify unit, integration, architecture, contract, and end-to-end testing responsibilities.
 - Mark API impact and route applicable work through `$contract-first-openapi` before implementation.
 - Record assumptions and decisions that require human approval.
-- Save the specification under `docs/refinement/` and maintain traceability to story rules and acceptance criteria.
+- Save the specification under `docs/kanban/` and maintain traceability to story rules and acceptance criteria.
 - Do not implement production behavior during refinement.
+- Write the dossier, catalog, task cards, ADRs, and contracts in English and pass the documentation-language gate.
 
 ## One-hour AI work-item policy
 
@@ -46,7 +47,7 @@ If the work cannot credibly fit within `60` minutes, split it by behavior, bound
 
 Use `.ai-workflow/templates/refinement-work-item.md` for each work item. A refinement is not implementation-ready until all work items satisfy the policy and their dependency graph has no unresolved cycle.
 
-Publish the story-level task catalog to `docs/kanban/<file-name>.md`, every refined work item to `docs/kanban/tasks/`, and rebuild `docs/kanban/board.md`. New tasks begin in `BACKLOG` and move to `READY` only when their Definition of Ready and dependencies are satisfied.
+Publish the story-level task catalog to `docs/kanban/<file-name>-tasks.md`, every refined work item to `docs/kanban/tasks/`, and rebuild `docs/kanban/board.md`. New tasks begin in `BACKLOG` and move to `READY` only when their Definition of Ready and dependencies are satisfied.
 
 If refinement exposes a question requiring human judgment, do not infer an answer. Record it with `kanban.py ask`, block only the affected task, and ask immediately in the active session. When the human answers, update the authoritative refinement and every affected story, ADR, contract, or policy before recording the answer with `kanban.py answer`. Revalidate those documents before continuing.
 

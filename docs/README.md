@@ -1,5 +1,7 @@
 # AI Workflow Monitor Documentation
 
+All files under `docs/` must be written in English. The executable policy is defined in `.ai-workflow/workflow.toml` and enforced by `.ai-workflow/scripts/validate_docs.py`.
+
 ## Product
 
 - [Agent Watch — Product Discovery and MVP Backlog](stories/product-discovery-input.md)
@@ -8,13 +10,13 @@
 
 - [Hybrid Multi-Agent Workflow Architecture](architecture/hybrid-multi-agent-workflow.md)
 
-## Technical refinement
+## Technical dossier
 
-- [Agent Watch Product Discovery — Blocked Technical Refinement](refinement/product-discovery-input.md)
+- [Agent Watch Product Discovery — Blocked Technical Dossier](kanban/product-discovery-input.md)
 
 ## Story task catalogs
 
-- [Agent Watch Product Discovery — One-Hour AI Work Items](kanban/product-discovery-input.md)
+- [Agent Watch Product Discovery — One-Hour AI Work Items](kanban/product-discovery-input-tasks.md)
 
 ## Security and environment
 
@@ -39,11 +41,11 @@ docs/
 ├── architecture/
 │   ├── hybrid-multi-agent-workflow.md
 │   └── decisions/                   # Architecture decision records
-├── refinement/                      # Technical refinements by story/task
 ├── kanban/
 │   ├── README.md                    # Workflow, WIP, transition, and interaction policies
 │   ├── board.md                     # Generated board projection
-│   ├── <file-name>.md               # Story-level task/dependency catalog from refine
+│   ├── <file-name>.md               # Technical dossier produced by refine
+│   ├── <file-name>-tasks.md         # Story-level task/dependency catalog
 │   └── tasks/                       # Authoritative AWM-NNN task cards
 ├── contracts/                       # API and event-contract documentation
 ├── security/

@@ -109,6 +109,7 @@ def _render_card(
     dependencies: str,
     budget_minutes: int,
     now: str,
+    task_type: str,
 ) -> str:
     values = map(
         _clean,
@@ -120,6 +121,7 @@ def _render_card(
 | Field | Value |
 |---|---|
 | Task ID | {task_id} |
+| Task type | {task_type} |
 | State | BACKLOG |
 | Blocked | false |
 | Blocked reason | none |
@@ -166,9 +168,12 @@ def allocate_task(
     dependencies: str,
     budget_minutes: int,
     now: str,
+    task_type: str = "IMPLEMENTATION",
 ) -> str:
     if not 1 <= budget_minutes <= 60:
         raise ValueError("AI execution budget must be between 1 and 60 minutes")
+    if task_type not in {"DECISION", "IMPLEMENTATION", "SPIKE", "REFINEMENT"}:
+        raise ValueError(f"Invalid task type: {task_type}")
     with _repository_lock(root):
         registry_path = _registry_path(root)
         with registry_path.open("rb") as stream:
@@ -194,6 +199,7 @@ def allocate_task(
                 dependencies,
                 budget_minutes,
                 now,
+                task_type,
             ),
         )
         _atomic_write(
@@ -291,6 +297,33 @@ def record_question(
         rebuild_board(root, now=now)
 
 
+def assign_worktree(
+    root: Path,
+    task_id: str,
+    *,
+    branch: str,
+    worktree: str,
+    now: str,
+) -> None:
+    if not re.fullmatch(r"task/AWM-\d{3,}", branch):
+        raise ValueError(f"Invalid implementation branch: {branch}")
+    if not re.fullmatch(r"\.\./ai-workflow-monitor-awm-\d{3,}", worktree):
+        raise ValueError(f"Invalid implementation worktree: {worktree}")
+    with _repository_lock(root):
+        path = _card_path(root, task_id)
+        text = path.read_text(encoding="utf-8")
+        if _field(text, "State") != "READY":
+            raise ValueError("Worktree assignment requires a READY task")
+        if _field(text, "Blocked") != "false":
+            raise ValueError("Worktree assignment requires an unblocked task")
+        if _field(text, "Branch") != "unallocated" or _field(text, "Worktree") != "unallocated":
+            raise ValueError("Task already has a branch or worktree assignment")
+        text = _replace_field(text, "Branch", branch)
+        text = _replace_field(text, "Worktree", worktree)
+        text = _replace_field(text, "Updated at", now)
+        _atomic_write(path, text)
+
+
 def record_answer(
     root: Path,
     task_id: str,
@@ -368,6 +401,7 @@ def validate_repository(root: Path) -> list[str]:
     state_counts = {state: 0 for state in STATES}
     required_fields = (
         "Task ID",
+        "Task type",
         "State",
         "Blocked",
         "Blocked reason",
@@ -389,6 +423,8 @@ def validate_repository(root: Path) -> list[str]:
             continue
         if fields["Task ID"] != path.stem:
             errors.append(f"{path.relative_to(root)}: Task ID does not match filename")
+        if fields["Task type"] not in {"DECISION", "IMPLEMENTATION", "SPIKE", "REFINEMENT"}:
+            errors.append(f"{path.relative_to(root)}: invalid Task type")
         match = TASK_ID_PATTERN.fullmatch(path.stem)
         if not match:
             errors.append(f"{path.relative_to(root)}: invalid AWM task ID")
@@ -446,6 +482,11 @@ def _parser() -> argparse.ArgumentParser:
     allocate.add_argument("--class-of-service", default="STANDARD")
     allocate.add_argument("--dependencies", default="none")
     allocate.add_argument("--budget-minutes", type=int, required=True)
+    allocate.add_argument(
+        "--task-type",
+        choices=("DECISION", "IMPLEMENTATION", "SPIKE", "REFINEMENT"),
+        default="IMPLEMENTATION",
+    )
     allocate.add_argument("--now", required=True)
 
     move = subparsers.add_parser("move")
@@ -476,6 +517,12 @@ def _parser() -> argparse.ArgumentParser:
     answer.add_argument("--actor", required=True)
     answer.add_argument("--now", required=True)
 
+    assign = subparsers.add_parser("assign-worktree")
+    assign.add_argument("task_id")
+    assign.add_argument("--branch", required=True)
+    assign.add_argument("--worktree", required=True)
+    assign.add_argument("--now", required=True)
+
     rebuild = subparsers.add_parser("rebuild")
     rebuild.add_argument("--now", required=True)
     subparsers.add_parser("validate")
@@ -496,6 +543,7 @@ def main() -> int:
                 dependencies=args.dependencies,
                 budget_minutes=args.budget_minutes,
                 now=args.now,
+                task_type=args.task_type,
             )
         )
     elif args.command == "move":
@@ -530,6 +578,14 @@ def main() -> int:
             answer=args.answer,
             updated_docs=args.updated_doc,
             actor=args.actor,
+            now=args.now,
+        )
+    elif args.command == "assign-worktree":
+        assign_worktree(
+            root,
+            args.task_id,
+            branch=args.branch,
+            worktree=args.worktree,
             now=args.now,
         )
     elif args.command == "rebuild":
