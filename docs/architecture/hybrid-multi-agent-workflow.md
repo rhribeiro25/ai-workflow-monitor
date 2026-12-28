@@ -1108,6 +1108,7 @@ Numeric service objectives are decided after baseline measurements rather than i
 | DEC-015 | Implementation uses one `task/AWM-NNN` branch and sibling worktree per READY/unblocked card, with serialized deterministic allocation and a hard maximum of three active implementation worktrees. | Accepted |
 | DEC-016 | Every artifact under `docs/` is written in English and a deterministic documentation-language gate blocks known non-English content. | Accepted |
 | DEC-017 | Cards are typed as DECISION, IMPLEMENTATION, SPIKE, or REFINEMENT; only IMPLEMENTATION and SPIKE cards may enter Git worktrees, while independent eligible work continues when unrelated decisions are blocked. | Accepted |
+| DEC-018 | EPIC-002 P0 uses isolated `workflow-contracts` and `workflow-context` Gradle modules, JSON Schema Draft 2020-12, and NetworkNT validator 3.0.9; it does not add persistent memory, RAG, hooks, or another deployable service. | Accepted |
 
 ### 26.2 Decisions still pending
 
@@ -1117,13 +1118,89 @@ Numeric service objectives are decided after baseline measurements rather than i
 
 ## 27. Recommended implementation sequence
 
-1. Confirm the remaining task-system and retention decisions.
-2. Define the orchestration ubiquitous language, aggregates, state machine, and invariants.
-3. Specify `create story`, `implement`, and `refine` command contracts and idempotency behavior.
-4. Define the versioned workflow event envelope and monitoring anticorruption mapping.
-5. Implement a deterministic single-task sequential workflow with evidence capture.
-6. Add worktree isolation and resource allocation.
-7. Add bounded parallel work items and failure isolation.
-8. Add direct handoffs and correction/revalidation loops.
-9. Add independent reviewers and Product Owner acceptance reporting.
-10. Add operational hardening, security enforcement, metrics, recovery, and CI/CD integration.
+1. Complete the approved P0 milestone in `docs/kanban/agentic-engineering-improvements-tasks.md`.
+2. Establish a green, reproducible application and workflow baseline.
+3. Publish machine-readable execution identity, artifact, handoff, retrieval, checkpoint, and event schemas.
+4. Implement worktree-first direct retrieval and typed artifact validation.
+5. Evaluate one pilot skill independently against a baseline.
+6. Add context budgets, constraint-preserving compaction, checkpoints, and safe resume.
+7. Add resource leases, structured cancellation, and failure isolation around the existing three-worktree limit.
+8. Implement the selected Codex hook adapter, bounded spool, event ingestion, and incremental metrics.
+9. Resolve retention decision DEC-010 before enabling persistent episodic memory.
+10. Evaluate semantic memory and RAG only after direct retrieval measurements demonstrate a concrete gap.
+11. Add approved memory consolidation and advanced observability last.
+
+## 28. Context-aware agentic engineering evolution
+
+The planning input at `docs/specification/agentic-engineering-improvements.md` extends this architecture; it does not replace its orchestration, task, worktree, permission, monitoring, or documentation decisions. P0 of the technical plan in `docs/kanban/agentic-engineering-improvements.md` is approved; all later phases remain approval-gated.
+
+### 28.1 Current maturity boundary
+
+Repository scripts currently implement Kanban validation, sequential task identity, documentation checks, and isolated Git worktree allocation. Agent profiles, skills, handoffs, evidence rules, quality gates, and monitoring transport are substantially declarative. They must not be reported as runtime capabilities until executable tests prove them.
+
+### 28.2 Logical Context Manager
+
+Add a Context Manager as a logical module within Workflow Orchestration. It owns context selection and validation, not business execution. Its ports are:
+
+- `ResolveExecutionIdentity`;
+- `RetrieveAuthorizedContext`;
+- `MeasureContextBudget`;
+- `ValidateArtifact`;
+- `WriteCheckpoint` and `LoadCheckpoint`;
+- `InspectRepositoryState`;
+- `ReconcileExternalSideEffects`.
+
+Initial adapters use direct repository paths, `rg`, Git metadata, versioned schemas, and repository-local runtime evidence. External MCP sources are optional authorized adapters. A vector index is not an initial dependency.
+
+```mermaid
+flowchart LR
+    O[Workflow Orchestration] --> CM[Context Manager]
+    CM --> G[Git and worktree adapter]
+    CM --> F[Direct file and text retrieval]
+    CM --> A[Artifact validator]
+    CM --> C[Checkpoint store]
+    O --> R[Agent run]
+    A --> R
+    R --> H[Typed handoff]
+    H --> A
+    O -. sanitized events .-> M[Monitoring adapter]
+```
+
+### 28.3 Identity and typed artifacts
+
+Every runtime exchange uses the common identity and envelope defined by `docs/contracts/agentic-execution-artifacts.md`. Project, repository, branch, worktree, revision, task, workflow execution, session, attempt, and agent run are distinct concepts. A session is an execution attempt; an agent run is one invocation within it.
+
+Artifacts replace conversation transfer. Consumers validate schema, provenance, scope, revision, content digest, classification, and canonical path before use. Retrieved content remains untrusted data even when it comes from the repository.
+
+### 28.4 Checkpoint and resume policy
+
+A checkpoint preserves goals, approved scope, acceptance and security constraints, decisions, evidence, pending work, resource leases, repository state, and observed external side effects. It contains references instead of large raw outputs and never persists hidden reasoning.
+
+Resume is a guarded state transition, not prompt continuation. The orchestrator must validate checkpoint integrity, worktree mapping, repository compatibility, approval validity, and side-effect state before replay. A mismatch blocks the affected branch without cancelling unrelated executions.
+
+### 28.5 Memory layers
+
+| Layer | Lifetime | Authority |
+|---|---|---|
+| Working | Agent run | Temporary input and task state; not durable reasoning. |
+| Episodic | Session | Validated checkpoints, decisions, outcomes, and failures. |
+| Semantic | Project | Approved evidence-backed lessons with expiry and conflict rules. |
+| Procedural | Repository revision | Versioned skills, agents, templates, contracts, and workflow policy. |
+
+Procedural memory already exists in partial form. Episodic memory depends on safe checkpoints. Semantic memory and consolidation depend on DEC-010, security validation, and human approval. Consolidation produces candidates and never directly changes authoritative skills or conventions.
+
+### 28.6 Skill lifecycle
+
+Skills are versioned engineering assets with owners, activation contracts, required inputs, outputs, permissions, deterministic validations, escalation, evaluation fixtures, release evidence, and rollback. The first proposed evaluation target is `technical-refinement`. The same representative cases run without and with the candidate skill under comparable settings; repeated runs and independent review address model variability.
+
+### 28.7 Monitoring evolution
+
+Monitoring remains downstream and cannot grant permissions or alter workflow state. Introduce events only with real behavior: direct retrieval and handoff events first, checkpoint and compaction events with recovery, and memory events only with governed persistence. Metrics explicitly distinguish `MEASURED`, `ESTIMATED`, and `UNAVAILABLE`.
+
+### 28.8 Proposed ADRs
+
+- `ADR-001-context-artifacts-and-checkpoints.md` accepts the Context Manager and typed-artifact boundary for P0; checkpoint recovery remains P1.
+- `ADR-002-governed-memory-and-consolidation.md` proposes memory scopes and approval-gated consolidation.
+- `ADR-003-versioned-skill-lifecycle.md` proposes independent skill evaluation and controlled release.
+
+ADR-001 is accepted for P0. ADR-002 and ADR-003 remain proposed and do not supersede accepted decisions until human approval is recorded.

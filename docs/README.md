@@ -5,18 +5,28 @@ All files under `docs/` must be written in English. The executable policy is def
 ## Product
 
 - [Agent Watch — Product Discovery and MVP Backlog](stories/product-discovery-input.md)
+- [Agentic Engineering Evolution — Proposed Story](stories/agentic-engineering-improvements.md)
 
 ## Architecture
 
 - [Hybrid Multi-Agent Workflow Architecture](architecture/hybrid-multi-agent-workflow.md)
+- [ADR-001 — Context, Artifact, and Checkpoint Boundary](architecture/decisions/ADR-001-context-artifacts-and-checkpoints.md)
+- [ADR-002 — Governed Memory and Consolidation](architecture/decisions/ADR-002-governed-memory-and-consolidation.md)
+- [ADR-003 — Versioned Skill Lifecycle and Independent Evaluation](architecture/decisions/ADR-003-versioned-skill-lifecycle.md)
 
 ## Technical dossier
 
 - [Agent Watch Product Discovery — Blocked Technical Dossier](kanban/product-discovery-input.md)
+- [Agentic Engineering Evolution — Proposed Technical Plan](kanban/agentic-engineering-improvements.md)
+
+## Contracts
+
+- [Agentic Execution Artifact Contract](contracts/agentic-execution-artifacts.md)
 
 ## Story task catalogs
 
 - [Agent Watch Product Discovery — One-Hour AI Work Items](kanban/product-discovery-input-tasks.md)
+- [Agentic Engineering P0 — One-Hour AI Work Items](kanban/agentic-engineering-improvements-tasks.md)
 
 ## Security and environment
 

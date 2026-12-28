@@ -1,8 +1,8 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-26T00:04:00Z`
+Generated at: `2026-12-28T17:50:24Z`
 
-## BACKLOG — 22
+## BACKLOG — 41
 
 - [AWM-005](tasks/AWM-005.md) — Select mandatory historical filters
 - [AWM-006](tasks/AWM-006.md) — Select reconnect recovery behavior
@@ -26,6 +26,25 @@ Generated at: `2026-12-26T00:04:00Z`
 - [AWM-025](tasks/AWM-025.md) — Refine artifacts and Product Owner acceptance
 - [AWM-026](tasks/AWM-026.md) — Refine historical execution analysis
 - [AWM-027](tasks/AWM-027.md) — Refine optional efficiency metrics
+- [AWM-028](tasks/AWM-028.md) — Establish isolated workflow contract and context modules
+- [AWM-029](tasks/AWM-029.md) — Add the JSON Schema contract test harness
+- [AWM-030](tasks/AWM-030.md) — Publish the execution identity schema and fixtures
+- [AWM-031](tasks/AWM-031.md) — Publish artifact envelope schemas and fixtures
+- [AWM-032](tasks/AWM-032.md) — Publish the retrieval manifest schema and fixtures
+- [AWM-033](tasks/AWM-033.md) — Publish the handoff schema and fixtures
+- [AWM-034](tasks/AWM-034.md) — Model immutable execution identity value objects
+- [AWM-035](tasks/AWM-035.md) — Define artifact semantic validation policy and port
+- [AWM-036](tasks/AWM-036.md) — Implement the JSON Schema validation adapter
+- [AWM-037](tasks/AWM-037.md) — Enforce authorized worktree and canonical path policy
+- [AWM-038](tasks/AWM-038.md) — Implement Git revision inspection behind a port
+- [AWM-039](tasks/AWM-039.md) — Implement bounded context retrieval orchestration
+- [AWM-040](tasks/AWM-040.md) — Implement the safe direct-file context source
+- [AWM-041](tasks/AWM-041.md) — Implement the bounded ripgrep context source
+- [AWM-042](tasks/AWM-042.md) — Verify retrieval isolation provenance and untrusted-content handling
+- [AWM-043](tasks/AWM-043.md) — Model the typed handoff lifecycle
+- [AWM-044](tasks/AWM-044.md) — Implement validated handoff creation
+- [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
+- [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
 
 ## READY — 5
 
