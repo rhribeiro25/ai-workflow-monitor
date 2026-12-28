@@ -9,8 +9,8 @@
 | API impact | Yes — contract-first work required, currently blocked |
 | Architecture impact | Yes — preliminary boundaries defined below |
 | Created | 2026-12-25 |
-| Revision | 2 — technology, architecture, patterns, and one-hour AI work items |
-| Last refined | 2026-12-26 |
+| Revision | 3 — MVP access, retention and benchmark decisions |
+| Last refined | 2026-12-28 |
 
 ## 1. Refinement outcome
 
@@ -35,15 +35,15 @@ No production behavior was changed by this refinement.
 | Scope and exclusions are known | PASS at portfolio level | Story Section 8 |
 | Rules and acceptance criteria are testable | PARTIAL | Rules and portfolio criteria exist, but must be allocated to individual stories |
 | Story is independently deliverable and suitably sized | FAIL | STORY-001 through STORY-010 form a product backlog, not one implementation unit |
-| Access model is approved | FAIL | OQ-02 |
-| Retention and deletion policy is approved | FAIL | OQ-03 |
-| Reference workload and concurrency profile are approved | FAIL | OQ-04 |
+| Access model is approved | PASS | [AWM-001 · OQ-02 · Access model](../architecture/decisions/AWM-001-access-model.md) |
+| Retention and deletion policy is approved | PASS | [AWM-002 · OQ-03 · Retention and deletion](../architecture/decisions/AWM-002-retention.md) |
+| Reference workload and concurrency profile are approved | PASS | [AWM-003 · OQ-04 · Reference workload](../architecture/decisions/AWM-003-reference-workload.md) |
 | Sensitive-data masking suite is approved | FAIL | OQ-06 |
 | Event semantics and required correlations are approved | PARTIAL | Core semantics exist; per-event required/optional fields remain undefined |
 | Dependencies and delivery order are known | PASS at backlog level | Story Sections 14–15 |
-| API behavior is approved for contract design | FAIL | Resource operations, actor permissions, query behavior, pagination, replay, and error semantics are unresolved |
+| API behavior is approved for contract design | FAIL | Resource operations, query behavior, pagination, replay, and error semantics are unresolved |
 
-Refinement decision: **BLOCKED**. The next valid refinement target is `STORY-001`, after OQ-02, OQ-03, OQ-04, and OQ-06 are decided and STORY-001 receives story-level criteria.
+**BLOCKED.** STORY-001 needs the OQ-06 masking decision, story-level criteria and agreed event semantics before refinement.
 
 ## 3. Confirmed technical baseline
 
@@ -81,8 +81,8 @@ Current repository reality:
 
 - production code, migrations, endpoints, and payload schemas;
 - final authentication and authorization mechanisms;
-- physical database schema and indexing decisions without accepted queries and workload;
-- final event-retention values;
+- physical database schema and indexing decisions until queries are agreed,
+- implementation of retention and deletion jobs,
 - speculative multi-provider implementations;
 - advanced cost analytics, prediction, optimization, or semantic search.
 
@@ -180,7 +180,7 @@ Names are conceptual and must be finalized per story:
 - Flyway migration adapter;
 - Codex lifecycle-hook translator;
 - bounded JSONL spool and replay adapter;
-- Spring Security authentication/authorization adapter after OQ-02;
+- Spring Security adapter for the authenticated owner and project-scoped producers,
 - deterministic test/report evidence translators.
 
 Spring, Reactor, R2DBC, Jackson, PostgreSQL, CloudEvents libraries, filesystem APIs, and Codex DTOs remain outside domain packages. Coroutines are permitted in application orchestration; Reactor interoperation terminates at WebFlux and R2DBC adapter edges.
@@ -228,7 +228,7 @@ The exact stream key, event-identity derivation, conflict response, and projecti
 
 ## 10. Data and persistence impact
 
-Data storage is required, but physical design is deferred until story-level queries, retention, and load are approved.
+Physical storage design depends on story-level queries and must account for the approved retention periods and reference workload.
 
 Logical data groups:
 
@@ -250,7 +250,7 @@ Persistence requirements:
 - JSON only for bounded, sanitized attributes whose schema is intentionally extensible;
 - indexes derived from accepted STORY-009 filters and OQ-04 workload rather than speculative indexing;
 - Flyway forward migrations with rollback/recovery procedures appropriate to data criticality;
-- deletion and retention behavior designed only after OQ-03 and legal/security review.
+- deletion and retention enforcement following OQ-03, subject to security and applicable legal review.
 
 No event body, transcript path, prompt, response, environment value, full command argument/output, or file content may be stored by default.
 
@@ -260,14 +260,14 @@ HTTP API impact is **APPLICABLE** because the product requires event ingestion, 
 
 OpenAPI stage result: **BLOCKED**. No authoritative OpenAPI document is emitted because accepted behavior is missing for:
 
-- actor and tenant model, credentials, scopes, and project authorization;
+- credential issuance, grant representation and operation-level enforcement of the approved local access model,
 - context registration ownership and conflict behavior;
 - event batch size, payload limits, idempotency scope, and partial-batch semantics;
 - supported event taxonomy and required fields by type;
 - pagination, filtering, sorting, and consistency guarantees;
 - live-update protocol, resume cursor, recovery window, and overflow behavior;
 - error taxonomy and information-disclosure policy;
-- retention, deletion, export, and audit operations;
+- request schemas, confirmation flow and error handling for the approved deletion, export and audit policy,
 - compatibility policy for producers and consumers.
 
 ### Planned contract families
@@ -307,7 +307,7 @@ Each contract must define validation constraints, standardized errors, security 
 - never execute content from monitoring events;
 - avoid secrets and unbounded identifiers in metrics labels;
 - record security-relevant access and rejection events without copying sensitive input;
-- make retention and deletion auditable once OQ-03 is approved;
+- audit export, deletion and expiry under OQ-03,
 - use constant, non-enumerating authorization failures where resource disclosure is a risk.
 
 OQ-06 must provide the masking fixture set, field classification, treatment rules, and false-positive/false-negative acceptance policy. Generic regular expressions alone are insufficient for approval.
@@ -327,7 +327,7 @@ Required design properties:
 - spool capacity and overflow behavior are observable and fail safely;
 - query pagination is mandatory for unbounded history collections.
 
-Numeric request rate, burst, payload size, concurrent subscriber count, history volume, and recovery window remain blocked by OQ-04 and OQ-07.
+OQ-04 sets the combined rate at 10 events/s, rising to 50/s for 30 seconds. Use three executions, five subscribers, 1–16 KiB events and 100,000 historical events on 4 CPUs and 8 GiB RAM. Follow the [fixture and pass criteria](../architecture/decisions/AWM-003-reference-workload.md). OQ-07 governs the live resume window and expiry experience. Retained events must remain recoverable under SM-04.
 
 ## 14. Observability and operations
 
@@ -416,15 +416,15 @@ Refine and implement one story at a time in dependency order. Do not create one 
 | Sequence | Refinement unit | Primary ownership | Parallel opportunity | Integration prerequisite |
 |---:|---|---|---|---|
 | 0 | Build/test/quality foundation | Build and test engineering | Gate tooling can be isolated from product modeling | Stable context-load test and CI commands |
-| 1 | STORY-001 Context foundation | Catalog domain + persistence + contract | Contract examples and domain tests can begin in parallel after approved story | OQ-02 and story criteria |
-| 2 | STORY-002 Reliable intake + Codex adapter | Intake domain, HTTP adapter, Codex adapter | Spool adapter, schema tests, and persistence tests in separate owned worktrees | STORY-001 contract; OQ-04/OQ-06 |
+| 1 | STORY-001 Context foundation | Catalog domain + persistence + contract | Contract examples and domain tests can begin in parallel after approved story | OQ-06 and story criteria |
+| 2 | STORY-002 Reliable intake + Codex adapter | Intake domain, HTTP adapter, Codex adapter | Spool adapter, schema tests, and persistence tests in separate owned worktrees | STORY-001 contract; OQ-06 |
 | 3 | STORY-003 Execution/agent monitoring | Execution domain + query projection | Projection and topology query tests after event contract freezes | STORY-002 |
 | 4 | STORY-004 Live recovery | Subscription/query adapter | Protocol contract and resilience tests | STORY-002–103; OQ-07 |
 | 5 | STORY-005 Operational effects | Safe activity projections | Command/tool/file/error/retry view slices if schemas are independent | STORY-002–103; OQ-06 |
 | 6 | STORY-006 Quality evidence | Evidence context | Test/gate categories after shared evidence contract | STORY-002 |
 | 7 | STORY-007 Reviews and correction | Assurance domain | Finding queries and lifecycle tests | STORY-006 |
 | 8 | STORY-008 Artifacts and acceptance | Acceptance application service | Artifact views can precede acceptance command after contract agreement | STORY-006–107 |
-| 9 | STORY-009 Historical analysis | Query context | Individual filters only after common pagination contract | STORY-003, STORY-005–108; OQ-03/OQ-05 |
+| 9 | STORY-009 Historical analysis | Query context | Individual filters only after common pagination contract | STORY-003, STORY-005 through STORY-008 and OQ-05 |
 | 10 | STORY-010 Optional metrics | Metrics projection | Only provider-supported measures | STORY-009 and privacy approval |
 
 Each modifying work item receives a dedicated branch/worktree, explicit file or module ownership, isolated runtime ports and database resources, and an integration order. Maximum concurrent task executions remains three; dependency and shared-contract work may reduce actual concurrency.
@@ -439,7 +439,7 @@ Each modifying work item receives a dedicated branch/worktree, explicit file or 
 4. Validate the Codex hook adapter against synthetic sanitized fixtures.
 5. Enable shadow collection into an isolated environment and compare expected event counts/correlations.
 6. Enable live views only after durable intake and replay are proven.
-7. Add retention enforcement only after OQ-03 approval and backup/recovery verification.
+7. Verify deletion and restore behavior under OQ-03 before enabling retention jobs.
 
 ### Recovery expectations
 
@@ -495,12 +495,15 @@ The duration of compatibility and deprecation windows is a product/operations de
 
 ## 21. Required decisions and approvals
 
-### Product/Security decisions blocking all implementation
+### Product decisions approved on 2026-12-28
 
-1. **OQ-02:** choose single-user local, team-hosted, or multi-tenant MVP and define actor/project permissions.
-2. **OQ-03:** define retention duration, deletion, export, audit retention, and backup interaction.
-3. **OQ-04:** define reference event rate, burst, payload size, concurrent executions/subscribers, and history volume.
-4. **OQ-06:** approve sensitive-data classes, masking fixture set, and failure behavior.
+- [AWM-001 · OQ-02 · Access model](../architecture/decisions/AWM-001-access-model.md). Single-user local MVP with one authenticated owner and project-scoped, write-only producers.
+- [AWM-002 · OQ-03 · Retention and deletion](../architecture/decisions/AWM-002-retention.md). Keep completed history for 30 days and minimal audit records for 90 days. Limit spooling to 24 hours, sanitize exports, confirm deletion and provide no managed backups.
+- [AWM-003 · OQ-04 · Reference workload](../architecture/decisions/AWM-003-reference-workload.md). Use 3 concurrent executions, 5 subscribers and 100,000 historical events. Submit 1–16 KiB events at 10/s with a 30-second burst at 50/s on 4 CPUs and 8 GiB RAM.
+
+### Remaining prerequisite for STORY-001
+
+Product and Security must approve sensitive-data classes, masking fixtures and failure behavior under OQ-06 (AWM-004).
 
 ### Decisions blocking later stories
 
@@ -536,7 +539,7 @@ The duration of compatibility and deprecation windows is a product/operations de
 | Compatibility result | NOT_APPLICABLE until a baseline contract exists |
 | Implementation authorization | **DENIED by fail-closed readiness policy** |
 
-Required handoff: Product Owner and Security owner resolve OQ-02, OQ-03, OQ-04, and OQ-06, then create or approve the STORY-001 story-level scope and trigger:
+Product and Security must resolve OQ-06. The Product Owner can then confirm the STORY-001 scope, event semantics and criteria before requesting refinement.
 
 ```text
 refine "docs/stories/product-discovery-input.md"
@@ -578,9 +581,9 @@ Technologies are selected for the accepted local-first Codex MVP, JDK 25 compati
 
 ### Deferred selections
 
-- Authentication mechanism and Spring Security configuration wait for OQ-02.
-- Retention scheduler and deletion implementation wait for OQ-03.
-- Buffer sizes, rate limits, indexes, and performance tools wait for OQ-04.
+- Select the authentication mechanism and configure Spring Security within the approved OQ-02 access model.
+- Design scheduling, deletion and audit storage against OQ-03.
+- Size buffers, rate limits and indexes using measured results from the OQ-04 workload.
 - Redaction library versus explicit allow-list rules waits for OQ-06; custom regex-only masking is not approved.
 - SSE versus WebSocket waits for STORY-004 and OQ-07. SSE is the simpler candidate for one-way updates and native resume semantics; WebSocket remains a candidate only if bidirectional behavior is accepted.
 - Angular, Phaser, dashboard visualization, and browser end-to-end tooling require separate frontend stories and are outside this backend refinement.
@@ -621,4 +624,4 @@ The portfolio-level dependency graph and all currently safe work items are publi
 
 That catalog contains decision tasks, deterministic engineering-foundation tasks, STORY-001 refinement tasks, and one-hour refinement tasks for STORY-002 through STORY-010. Functional implementation tasks are intentionally not invented for unresolved stories. Each downstream refinement must replace its refinement task with implementation work items of at most 60 minutes before `implement` may start.
 
-Readiness remains **BLOCKED** because OQ-02, OQ-03, OQ-04, and OQ-06 lack approved answers. The technology and architecture selection does not override those Product Owner and Security decisions.
+**BLOCKED.** The first slice still needs the AWM-004 masking decision and STORY-001 acceptance criteria and event semantics. The three approved product decisions do not authorize a production change.

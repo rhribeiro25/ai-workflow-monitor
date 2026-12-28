@@ -49,12 +49,12 @@ The MVP is successful when an agreed reference workload demonstrates that:
 | SM-01 | Accepted events become visible to a connected user | At least 95% within 2 seconds |
 | SM-02 | Repeated submission of the same event creates duplicate visible activities | 0 duplicates |
 | SM-03 | Valid events are associated with the expected project, task, execution, and agent when those correlations are supplied | At least 99% |
-| SM-04 | A reconnecting user can recover events missed during a temporary disconnection | 100% within the configured retention window |
+| SM-04 | A reconnecting user can recover events missed during a temporary disconnection | 100% of authorized events still held within the configured retention window, including after live cursor expiry |
 | SM-05 | Completed reference executions remain retrievable with their quality and acceptance evidence | 100% |
 | SM-06 | Secret fixtures from the agreed masking suite appear in stored or displayed monitoring data | 0 occurrences |
 | SM-07 | A moderated user can identify a failed or blocked execution and its latest relevant error | Within 30 seconds |
 
-Targets are product acceptance measures for the MVP reference workload, not production service-level agreements. Load profile, retention period, and measurement environment remain product decisions under OQ-03 and OQ-04.
+The [reference workload](../architecture/decisions/AWM-003-reference-workload.md) defines local MVP acceptance targets. The [retention policy](../architecture/decisions/AWM-002-retention.md) limits history availability. Production service levels remain outside this benchmark.
 
 ## 4. Personas and stakeholders
 
@@ -417,14 +417,14 @@ Each slice must be refined into independently testable stories. Dependencies are
 | ID | Decision | Rationale |
 |---|---|---|
 | PD-01 | The monitoring product uses provider-independent event ingestion. Codex lifecycle hooks are the first producer adapter and may use a sanitized local durable spool before delivery. Direct parsing of unstable Codex transcript/history formats is excluded. | Provides a free local-first MVP path without coupling the monitoring domain to Codex internals. |
+| PD-02 | [AWM-001 · OQ-02 · Access model](../architecture/decisions/AWM-001-access-model.md). Single-user local MVP with one authenticated owner and project-scoped, write-only producers. | Restrict access to the owner and isolate producer grants by project. |
+| PD-03 | [AWM-002 · OQ-03 · Retention and deletion](../architecture/decisions/AWM-002-retention.md). Keep completed history for 30 days and minimal audit records for 90 days. Limit spooling to 24 hours, sanitize exports, confirm deletion and provide no managed backups. | Keep recent investigations possible while limiting retained data. |
+| PD-04 | [AWM-003 · OQ-04 · Reference workload](../architecture/decisions/AWM-003-reference-workload.md). Use 3 concurrent executions, 5 subscribers and 100,000 historical events. Submit 1–16 KiB events at 10/s with a 30-second burst at 50/s on 4 CPUs and 8 GiB RAM. | Measure live delivery and recovery against a repeatable local workload. |
 
 ## 19. Open product decisions
 
 | ID | Decision owner | Question | Blocks |
 |---|---|---|---|
-| OQ-02 | Product Owner + Security | Is the first release single-user/local, team-hosted, or multi-tenant, and what project-access roles are required? | Authentication and authorization acceptance |
-| OQ-03 | Product Owner | What completed-event retention period and deletion/export expectations apply? | Historical acceptance and capacity targets |
-| OQ-04 | Product Owner + Engineering | What event rate, concurrent execution count, and history volume define the MVP reference workload? | Performance acceptance |
 | OQ-05 | Product Owner | Which dashboard filters are mandatory in the first historical-analysis slice? | STORY-009 scope |
 | OQ-06 | Product Owner + Security | Which fields and patterns form the approved sensitive-data masking suite? | Security acceptance |
 | OQ-07 | Product Owner | What recovery window must reconnecting clients receive, and what user experience applies when that window is exceeded? | STORY-004 acceptance |
@@ -434,7 +434,7 @@ Each slice must be refined into independently testable stories. Dependencies are
 
 The first implementation slice is ready for technical refinement only when:
 
-- OQ-02, OQ-03, OQ-04, and OQ-06 have approved answers.
+- Apply PD-02 through PD-04 and obtain approval for the OQ-06 masking suite.
 - The slice has a named persona, measurable outcome, bounded scope, and testable acceptance criteria.
 - Required event semantics and correlation fields are agreed at product level without prematurely choosing transport or schemas.
 - Dependencies on earlier stories are satisfied or explicitly planned.
@@ -442,7 +442,7 @@ The first implementation slice is ready for technical refinement only when:
 - Success measurement data can be collected ethically and practically.
 - The Product Owner approves the slice priority.
 
-Current readiness: **NOT READY**. Critical product decisions remain unresolved.
+**NOT READY.** AWM-004 must resolve OQ-06. STORY-001 still needs bounded acceptance criteria and agreed event semantics.
 
 ## 21. Definition of Done
 

@@ -13,6 +13,9 @@ All files under `docs/` must be written in English. The executable policy is def
 - [ADR-001 — Context, Artifact, and Checkpoint Boundary](architecture/decisions/ADR-001-context-artifacts-and-checkpoints.md)
 - [ADR-002 — Governed Memory and Consolidation](architecture/decisions/ADR-002-governed-memory-and-consolidation.md)
 - [ADR-003 — Versioned Skill Lifecycle and Independent Evaluation](architecture/decisions/ADR-003-versioned-skill-lifecycle.md)
+- [AWM-001 — Access model](architecture/decisions/AWM-001-access-model.md)
+- [AWM-002 — Retention and deletion](architecture/decisions/AWM-002-retention.md)
+- [AWM-003 — Reference workload](architecture/decisions/AWM-003-reference-workload.md)
 
 ## Technical dossier
 

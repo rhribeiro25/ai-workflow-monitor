@@ -1116,7 +1116,7 @@ Numeric service objectives are decided after baseline measurements rather than i
 
 | ID | Decision | Owner | Blocks |
 |---|---|---|---|
-| DEC-010 | Define event and evidence retention, access, and deletion policies. | Product/Security | Operational readiness |
+| DEC-010 | [Access](decisions/AWM-001-access-model.md) and [retention, export and deletion](decisions/AWM-002-retention.md) are defined for local monitoring. Policies for separate workflow evidence and persistent memory remain open. | Product/Security | Operational readiness |
 
 ## 27. Recommended implementation sequence
 

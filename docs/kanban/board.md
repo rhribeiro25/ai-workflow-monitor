@@ -1,6 +1,6 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-28T17:50:24Z`
+Generated at: `2026-12-28T18:29:57Z`
 
 ## BACKLOG — 41
 
@@ -46,11 +46,8 @@ Generated at: `2026-12-28T17:50:24Z`
 - [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
 - [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
 
-## READY — 5
+## READY — 2
 
-- [AWM-001](tasks/AWM-001.md) — Prepare the MVP access-model decision — **BLOCKED**
-- [AWM-002](tasks/AWM-002.md) — Prepare retention, deletion, and export decision
-- [AWM-003](tasks/AWM-003.md) — Define the MVP reference workload
 - [AWM-004](tasks/AWM-004.md) — Define the sensitive-data policy and fixture suite
 - [AWM-008](tasks/AWM-008.md) — Make the application context test database-independent
 
@@ -70,9 +67,11 @@ _No tasks._
 
 _No tasks._
 
-## DONE — 0
+## DONE — 3
 
-_No tasks._
+- [AWM-001](tasks/AWM-001.md) — Prepare the MVP access-model decision
+- [AWM-002](tasks/AWM-002.md) — Prepare retention, deletion, and export decision
+- [AWM-003](tasks/AWM-003.md) — Define the MVP reference workload
 
 ## CANCELLED — 0
 

@@ -41,6 +41,8 @@ Decision briefs and foundation tasks may start in parallel where their file owne
 
 ### AWM-001 — Prepare the MVP access-model decision
 
+[AWM-001 · OQ-02 · Access model](../architecture/decisions/AWM-001-access-model.md) was approved on 2026-12-28.
+
 - **Outcome:** decision brief comparing local single-user, team-hosted, and multi-tenant access models, with one recommended option ready for human approval.
 - **Traceability:** OQ-02; BR-017; AC-011; NFR-06.
 - **Dependencies / parallelization:** none; parallel with AWM-002 through AWM-007.
@@ -56,6 +58,8 @@ Decision briefs and foundation tasks may start in parallel where their file owne
 
 ### AWM-002 — Prepare retention, deletion, and export decision
 
+[AWM-002 · OQ-03 · Retention and deletion](../architecture/decisions/AWM-002-retention.md) was approved on 2026-12-28.
+
 - **Outcome:** decision brief with retention classes, durations, deletion/export semantics, audit retention, backup interaction, and recommendation.
 - **Traceability:** OQ-03; BR-018; AC-005; AC-012; NFR-04.
 - **Dependencies / parallelization:** none; parallel with other decision briefs.
@@ -70,6 +74,8 @@ Decision briefs and foundation tasks may start in parallel where their file owne
 - **Risks / assumptions / approval:** legal requirements are unknown; requires Product Owner and Security approval.
 
 ### AWM-003 — Define the MVP reference workload
+
+[AWM-003 · OQ-04 · Reference workload](../architecture/decisions/AWM-003-reference-workload.md) was approved on 2026-12-28.
 
 - **Outcome:** measurable reference workload covering event rate/burst, payload size, concurrent executions/subscribers, database history, and test environment.
 - **Traceability:** OQ-04; SM-01–SM-05; NFR-01–NFR-03.
@@ -457,4 +463,4 @@ These tasks produce implementation-ready refinements; they do not implement prod
 - RED/GREEN/REFACTOR remains mandatory inside every future implementation work item produced by AWM-018 through AWM-027.
 - Maximum parallel execution remains three and requires non-overlapping ownership/worktrees.
 - The authoritative cards are `docs/kanban/tasks/AWM-001.md` through `AWM-027.md`; state, blockers, decisions, timestamps, and transitions are maintained by the deterministic Kanban command.
-- Status remains **BLOCKED** until AWM-001 through AWM-004 receive the required human approvals.
+- AWM-001 through AWM-003 have approved answers. STORY-001 remains **BLOCKED** pending AWM-004 and story-level scope and criteria.
