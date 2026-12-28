@@ -1,6 +1,6 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-28T18:41:08Z`
+Generated at: `2026-12-28T18:47:57Z`
 
 ## BACKLOG — 39
 
@@ -44,9 +44,10 @@ Generated at: `2026-12-28T18:41:08Z`
 - [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
 - [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
 
-## READY — 1
+## READY — 2
 
 - [AWM-008](tasks/AWM-008.md) — Make the application context test database-independent
+- [AWM-047](tasks/AWM-047.md) — Enforce project access for local owners and write-only producers
 
 ## IN_PROGRESS — WIP 0/3
 

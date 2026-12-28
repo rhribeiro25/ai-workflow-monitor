@@ -626,3 +626,13 @@ The portfolio-level dependency graph and all currently safe work items are publi
 That catalog contains decision tasks, deterministic engineering-foundation tasks, STORY-001 refinement tasks, and one-hour refinement tasks for STORY-002 through STORY-010. Functional implementation tasks are intentionally not invented for unresolved stories. Each downstream refinement must replace its refinement task with implementation work items of at most 60 minutes before `implement` may start.
 
 **BLOCKED.** The first slice still needs STORY-001 scope, acceptance criteria and event semantics. The approved product decisions do not authorize production changes.
+
+## 26. Separately authorized project access policy
+
+On 2026-12-28 the user approved [AWM-047](tasks/AWM-047.md) as a standalone Kotlin policy and tests under [AWM-001](../architecture/decisions/AWM-001-access-model.md), with no new dependencies. This narrow approval leaves the portfolio and STORY-001 implementation gates above unchanged.
+
+The Access Governance domain owns the rule. A trusted caller supplies the authenticated principal, target project, requested operation and current grant for each decision. Never derive authority from a submitted event. Check identity, project and revocation before any protected lookup or delivery. A denial returns only false. A producer submitting to its granted project may proceed to separate payload validation. A submission to another project must stop before touching either timeline.
+
+Use immutable Kotlin values and a stateless, exhaustive permission matrix. One grant comparison per call needs no I/O, cache, shared state or asynchronous runtime. Role checks scattered across adapters would risk different behavior for replay and live delivery. Keep one domain policy without a strategy hierarchy or new port until there is an actual integration boundary.
+
+The caller must supply fresh grant state even for an open subscription. Previously authorized decisions confer no continuing rights. Credential issuance, revocation storage, transport enforcement, audit emission and termination of subscriptions require adapters in later work. No HTTP, data, migration or dependency changes are authorized. The policy can be removed independently before wiring. See the [work item](product-discovery-input-tasks.md#awm-047--project-access-policy) for scope and checks.

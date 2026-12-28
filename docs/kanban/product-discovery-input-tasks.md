@@ -470,3 +470,37 @@ These tasks produce implementation-ready refinements; they do not implement prod
 - Maximum parallel execution remains three and requires non-overlapping ownership/worktrees.
 - The authoritative cards are `docs/kanban/tasks/AWM-001.md` through `AWM-027.md`; state, blockers, decisions, timestamps, and transitions are maintained by the deterministic Kanban command.
 - AWM-001 through AWM-006 have approved answers. STORY-001 still needs bounded scope, acceptance criteria and agreed event semantics.
+
+## 6. Separately approved implementation
+
+### AWM-047 — Project access policy
+
+| Field | Value |
+|---|---|
+| Outcome | Decide whether an authenticated principal may perform one operation in one project. |
+| Type and owner | IMPLEMENTATION · kotlin_developer · 45 minutes |
+| Traceability | PD-02, BR-017, AC-011, NFR-06 and [dossier §26](product-discovery-input.md#26-separately-authorized-project-access-policy) |
+| Dependency | AWM-001 (DONE) → [AWM-047](tasks/AWM-047.md). No parallel writes to the same policy or tests. |
+| Worktree | `task/AWM-047` in `../ai-workflow-monitor-awm-047` |
+| Ownership | `access/domain/ProjectAccessPolicy.kt` and corresponding `ProjectAccessPolicyTest.kt` in the existing Kotlin source sets. |
+| Constraints | Existing Kotlin and JDK 25 toolchain, JUnit and Kotlin test assertions. No new dependencies, adapters or build changes. |
+
+The user approved this scope separately on 2026-12-28. A single stateless policy keeps the access matrix in the domain. Test one active owner grant first against a deny-all baseline. Then cover the entire role matrix, refactor for explicit denial and rerun. Split out any credential or adapter work before expanding this bounded task.
+
+- An active owner grant permits project registration, grant management, history, live delivery, replay, sanitized evidence, export and confirmed deletion in scope. It cannot submit as a producer.
+- An active producer grant permits only event submission in that project. No role grants access to raw content or orchestration.
+- Missing identity, missing grant, principal or project mismatch and revoked grants deny every operation. Recheck a revoked grant on the next live or replay decision.
+- Test the decision directly with synthetic identities. HTTP, migration and integration tests belong to later adapter work.
+
+```bash
+./gradlew test --tests '*ProjectAccessPolicyTest'
+./gradlew assemble
+./gradlew test
+./gradlew check
+./gradlew archTest
+./gradlew koverVerify
+./gradlew detekt
+./gradlew dependencyCheckAnalyze
+```
+
+Completion requires RED, GREEN and refactor evidence, all applicable gates including domain isolation and 95% coverage, independent reviews and Product Owner acceptance. The known context failure and missing foundation tasks may prevent acceptance. Preserve any failure and keep the card open until resolved.
