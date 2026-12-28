@@ -1,6 +1,6 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-28T18:58:28Z`
+Generated at: `2026-12-28T19:03:40Z`
 
 ## BACKLOG — 39
 
@@ -44,9 +44,10 @@ Generated at: `2026-12-28T18:58:28Z`
 - [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
 - [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
 
-## READY — 1
+## READY — 2
 
 - [AWM-008](tasks/AWM-008.md) — Make the application context test database-independent
+- [AWM-049](tasks/AWM-049.md) — Generate and score the synthetic monitoring workload and fault trials
 
 ## IN_PROGRESS — WIP 0/3
 

@@ -1,5 +1,5 @@
 prefix = "AWM"
 width = 3
 first_number = 1
-next_number = 49
-last_allocated = 48
+next_number = 50
+last_allocated = 49

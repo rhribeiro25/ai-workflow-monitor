@@ -536,3 +536,32 @@ Use a pure domain policy with fixed instants. First prove that a deny-all baseli
 ```
 
 Completion requires RED, GREEN and refactor evidence, applicable gates including 95% coverage and architecture checks, independent reviews and Product Owner acceptance. Keep validation blocked if the context test or missing foundation tasks prevent these checks.
+
+### AWM-049 — Executable reference workload
+
+| Field | Value |
+|---|---|
+| Outcome | Reproduce and score the approved benchmark from synthetic input without a running application. |
+| Type and owner | IMPLEMENTATION · kotlin_developer · 60 minutes |
+| Traceability | PD-04, PD-07, SM-01 through SM-05, BR-002, BR-004, BR-006, AC-005, NFR-01 through NFR-03 and [dossier §28](product-discovery-input.md#28-separately-authorized-reference-workload) |
+| Dependencies | AWM-003 and AWM-006 (DONE) → [AWM-049](tasks/AWM-049.md). Independent of AWM-047 and AWM-048. |
+| Worktree | `task/AWM-049` in `../ai-workflow-monitor-awm-049` |
+| Scope | The Kotlin test package `benchmark` only. Existing Kotlin, JDK 25, Jackson and JUnit versions from Gradle. No production, dependency or build changes. |
+
+Use plain fixture values and pure scoring functions. First demonstrate that an empty plan fails the 7,200-event assertion. Implement the profile, exercise the scorer with boundary and invalid observations, then simplify shared generation and checks. Keep integration with ingestion, subscribers and PostgreSQL for later work.
+
+- Verify 100,000 seed events and three distinct 600-second trials, including project split, identifiers, terminal evidence, timing, burst boundaries and serialized sizes.
+- Require complete admission, per-subscriber latency, correlation accuracy, isolation, duplicate detection and all 1,003 evidence-bearing executions. Exercise failures as well as passing synthetic observations.
+- Exercise duplicate submission, lost acknowledgement, reordering, disconnect and replay, cursor expiry, revocation, deletion and a queued producer. Verify missed IDs and continuing traffic.
+
+```bash
+./gradlew test --tests '*ReferenceWorkloadTest'
+./gradlew assemble
+./gradlew test
+./gradlew check
+./gradlew koverVerify
+./gradlew detekt
+./gradlew dependencyCheckAnalyze
+```
+
+Completion requires RED, GREEN and refactor evidence, applicable mandatory gates, independent reviews and Product Owner acceptance. Keep unavailable checks visible. The tests validate the fixture and scoring rules only. No live performance target can be certified by synthetic timings.

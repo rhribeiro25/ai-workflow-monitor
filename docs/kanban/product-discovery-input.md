@@ -646,3 +646,13 @@ The Access Governance domain evaluates one record at a time. Use the existing JD
 For each history action the trusted caller supplies current owner authorization for the operation and exact project and execution. Missing permission, a mismatched scope or a different operation denies the action. Early deletion requires confirmation of that same scope. Export requires successful sanitization of the requested history. Authorization, confirmation and sanitization outcomes must come from trusted application checks, never producer fields. This policy neither looks up grants nor handles raw payloads.
 
 Use one stateless domain policy with immutable inputs. Shared cutoff logic avoids drift between reads and exports. Per-record decisions use constant space and require no clock service, framework, persistence port or strategy hierarchy. The standalone rule can be removed before wiring without changing stored data. The [work item](product-discovery-input-tasks.md#awm-048--retention-and-history-actions) specifies boundary tests and delivery gates.
+
+## 28. Separately authorized reference workload
+
+On 2026-12-28 the user approved [AWM-049](tasks/AWM-049.md) as a test-only Kotlin generator, fault scenarios and acceptance checks for [AWM-003](../architecture/decisions/AWM-003-reference-workload.md). This approval covers no new dependencies, production contracts, application changes or infrastructure.
+
+Generate a reproducible manifest using integer millisecond offsets and deterministic identities. Stream the 100,000 seed events, retain only the live manifest and execution references, and serialize synthetic JSON only on demand. The existing Jackson dependency provides UTF-8 byte measurement. The fixture envelope is private to tests until intake has a published schema. Use synthetic values throughout and keep bodies out of reports.
+
+Separate the schedule and expected identities from observed admissions, client visibility and retrieved evidence. Evaluate one trial at a time with fixed denominators. A controlled clock tests replay boundaries without waiting. Independent fault trials prevent retries, downtime and recovery from skewing continuous latency. No sleeps, database, network client or production port is required. A future adapter must provide observations from the running system before any performance claim.
+
+The [work item](product-discovery-input-tasks.md#awm-049--executable-reference-workload) owns only this removable test fixture. It can coexist with the two standalone policy branches without importing them.
