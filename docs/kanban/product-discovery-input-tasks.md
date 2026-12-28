@@ -4,7 +4,7 @@
 |---|---|
 | Catalog ID | AWM-REF-PD-001-WI |
 | Parent refinement | `docs/kanban/product-discovery-input.md` |
-| Status | BLOCKED pending approved product decisions |
+| Status | STORY-001 scope and acceptance criteria pending. OQ-08 remains open for health presentation. |
 | Sizing policy | Each work item has an AI execution budget of at most 60 minutes |
 | Concurrency | Maximum three independent task executions |
 
@@ -92,6 +92,8 @@ Decision briefs and foundation tasks may start in parallel where their file owne
 
 ### AWM-004 — Define the sensitive-data policy and fixture suite
 
+[AWM-004 · OQ-06 · Sensitive data and fixtures](../architecture/decisions/AWM-004-sensitive-data.md) was approved on 2026-12-28.
+
 - **Outcome:** approved candidate classification, allow-list, redaction behavior, failure policy, and synthetic secret-fixture catalog.
 - **Traceability:** OQ-06; BR-014–BR-017; AC-006; AC-011; SM-06.
 - **Dependencies / parallelization:** none; parallel with other decision briefs.
@@ -107,6 +109,8 @@ Decision briefs and foundation tasks may start in parallel where their file owne
 
 ### AWM-005 — Select mandatory historical filters
 
+[AWM-005 · OQ-05 · Historical filters](../architecture/decisions/AWM-005-historical-filters.md) was approved on 2026-12-28.
+
 - **Outcome:** prioritized first-release filter/sort set for historical execution analysis.
 - **Traceability:** OQ-05; AC-012; STORY-009.
 - **Dependencies / parallelization:** AWM-002; otherwise independent of AWM-006 and AWM-007.
@@ -121,6 +125,8 @@ Decision briefs and foundation tasks may start in parallel where their file owne
 - **Risks / assumptions / approval:** query cost depends on AWM-003; Product Owner approval required.
 
 ### AWM-006 — Select reconnect recovery behavior
+
+[AWM-006 · OQ-07 · Reconnect recovery](../architecture/decisions/AWM-006-reconnect-recovery.md) was approved on 2026-12-28.
 
 - **Outcome:** approved recovery window, cursor semantics, expired-cursor behavior, and candidate transport constraints.
 - **Traceability:** OQ-07; AC-005; STORY-004.
@@ -463,4 +469,4 @@ These tasks produce implementation-ready refinements; they do not implement prod
 - RED/GREEN/REFACTOR remains mandatory inside every future implementation work item produced by AWM-018 through AWM-027.
 - Maximum parallel execution remains three and requires non-overlapping ownership/worktrees.
 - The authoritative cards are `docs/kanban/tasks/AWM-001.md` through `AWM-027.md`; state, blockers, decisions, timestamps, and transitions are maintained by the deterministic Kanban command.
-- AWM-001 through AWM-003 have approved answers. STORY-001 remains **BLOCKED** pending AWM-004 and story-level scope and criteria.
+- AWM-001 through AWM-006 have approved answers. STORY-001 still needs bounded scope, acceptance criteria and agreed event semantics.

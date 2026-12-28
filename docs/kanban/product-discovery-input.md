@@ -9,7 +9,7 @@
 | API impact | Yes — contract-first work required, currently blocked |
 | Architecture impact | Yes — preliminary boundaries defined below |
 | Created | 2026-12-25 |
-| Revision | 3 — MVP access, retention and benchmark decisions |
+| Revision | 4 — safe monitoring data, history filters and reconnect behavior |
 | Last refined | 2026-12-28 |
 
 ## 1. Refinement outcome
@@ -38,12 +38,12 @@ No production behavior was changed by this refinement.
 | Access model is approved | PASS | [AWM-001 · OQ-02 · Access model](../architecture/decisions/AWM-001-access-model.md) |
 | Retention and deletion policy is approved | PASS | [AWM-002 · OQ-03 · Retention and deletion](../architecture/decisions/AWM-002-retention.md) |
 | Reference workload and concurrency profile are approved | PASS | [AWM-003 · OQ-04 · Reference workload](../architecture/decisions/AWM-003-reference-workload.md) |
-| Sensitive-data masking suite is approved | FAIL | OQ-06 |
+| Sensitive-data masking suite is approved | PASS | [AWM-004 · OQ-06 · Sensitive data and fixtures](../architecture/decisions/AWM-004-sensitive-data.md) |
 | Event semantics and required correlations are approved | PARTIAL | Core semantics exist; per-event required/optional fields remain undefined |
 | Dependencies and delivery order are known | PASS at backlog level | Story Sections 14–15 |
 | API behavior is approved for contract design | FAIL | Resource operations, query behavior, pagination, replay, and error semantics are unresolved |
 
-**BLOCKED.** STORY-001 needs the OQ-06 masking decision, story-level criteria and agreed event semantics before refinement.
+**BLOCKED.** The product decisions for STORY-001 are in place. Story-level scope, criteria and event semantics still require confirmation.
 
 ## 3. Confirmed technical baseline
 
@@ -264,8 +264,8 @@ OpenAPI stage result: **BLOCKED**. No authoritative OpenAPI document is emitted 
 - context registration ownership and conflict behavior;
 - event batch size, payload limits, idempotency scope, and partial-batch semantics;
 - supported event taxonomy and required fields by type;
-- pagination, filtering, sorting, and consistency guarantees;
-- live-update protocol, resume cursor, recovery window, and overflow behavior;
+- pagination bounds, query encoding and consistency guarantees for the selected filters and ordering,
+- live delivery protocol, checkpoint encoding and buffer limits for the 15-minute resume policy,
 - error taxonomy and information-disclosure policy;
 - request schemas, confirmation flow and error handling for the approved deletion, export and audit policy,
 - compatibility policy for producers and consumers.
@@ -277,11 +277,11 @@ OpenAPI stage result: **BLOCKED**. No authoritative OpenAPI document is emitted 
 | Monitoring context commands and queries | STORY-001 | Identity ownership, create/update rules, access policy, conflict behavior |
 | Event ingestion | STORY-002 | Event taxonomy, correlation, idempotency, batch and error semantics |
 | Execution and agent views | STORY-003 | Projection fields, topology semantics, incomplete/unknown representation |
-| Live update and recovery | STORY-004 | Protocol choice, cursor, recovery window, ordering, backpressure |
+| Live update and recovery | STORY-004 | Transport, scoped checkpoints, ordered replay and history fallback under PD-07 |
 | Operational activity views | STORY-005 | Safe summaries, filtering, field redaction |
 | Quality and review views | STORY-006–107 | Evidence/reference schemas and finding transitions |
 | Artifact and acceptance commands/views | STORY-008 | Decision authority, immutable history, report references |
-| Historical search | STORY-009 | Mandatory filters, pagination, sort, retention visibility |
+| Historical search | STORY-009 | Encode PD-05 filters, stable ordering, continuation and retention checks |
 
 Each contract must define validation constraints, standardized errors, security requirements, representative examples, and backward-compatibility checks before controllers are implemented.
 
@@ -310,7 +310,7 @@ Each contract must define validation constraints, standardized errors, security 
 - audit export, deletion and expiry under OQ-03,
 - use constant, non-enumerating authorization failures where resource disclosure is a risk.
 
-OQ-06 must provide the masking fixture set, field classification, treatment rules, and false-positive/false-negative acceptance policy. Generic regular expressions alone are insufficient for approval.
+Apply [AWM-004 · OQ-06 · Sensitive data and fixtures](../architecture/decisions/AWM-004-sensitive-data.md) at the producer and collector boundaries. Only validated metadata may proceed. Drop unknown fields, strip unsafe optional fields and reject unsafe required fields or sanitizer failure. Verify F01–F10 across all outputs, including failures, spool replay and exports. Require zero leaks and preserve safe controls.
 
 ## 13. Performance, concurrency, and backpressure
 
@@ -327,7 +327,7 @@ Required design properties:
 - spool capacity and overflow behavior are observable and fail safely;
 - query pagination is mandatory for unbounded history collections.
 
-OQ-04 sets the combined rate at 10 events/s, rising to 50/s for 30 seconds. Use three executions, five subscribers, 1–16 KiB events and 100,000 historical events on 4 CPUs and 8 GiB RAM. Follow the [fixture and pass criteria](../architecture/decisions/AWM-003-reference-workload.md). OQ-07 governs the live resume window and expiry experience. Retained events must remain recoverable under SM-04.
+OQ-04 sets the combined rate at 10 events/s, rising to 50/s for 30 seconds. Use three executions, five subscribers, 1–16 KiB events and 100,000 historical events on 4 CPUs and 8 GiB RAM. Follow the [fixture and pass criteria](../architecture/decisions/AWM-003-reference-workload.md). For OQ-07, resume through 15 minutes inclusive. Replay in acceptance order per stream without visible duplicates. On expiry or overflow, visibly reconcile from authorized history. Retained events must remain recoverable under SM-04.
 
 ## 14. Observability and operations
 
@@ -416,15 +416,15 @@ Refine and implement one story at a time in dependency order. Do not create one 
 | Sequence | Refinement unit | Primary ownership | Parallel opportunity | Integration prerequisite |
 |---:|---|---|---|---|
 | 0 | Build/test/quality foundation | Build and test engineering | Gate tooling can be isolated from product modeling | Stable context-load test and CI commands |
-| 1 | STORY-001 Context foundation | Catalog domain + persistence + contract | Contract examples and domain tests can begin in parallel after approved story | OQ-06 and story criteria |
-| 2 | STORY-002 Reliable intake + Codex adapter | Intake domain, HTTP adapter, Codex adapter | Spool adapter, schema tests, and persistence tests in separate owned worktrees | STORY-001 contract; OQ-06 |
+| 1 | STORY-001 Context foundation | Catalog domain + persistence + contract | Contract examples and domain tests can begin in parallel after approved story | Story scope, criteria and event semantics |
+| 2 | STORY-002 Reliable intake + Codex adapter | Intake domain, HTTP adapter, Codex adapter | Spool adapter, schema tests, and persistence tests in separate owned worktrees | STORY-001 contract and PD-06 controls |
 | 3 | STORY-003 Execution/agent monitoring | Execution domain + query projection | Projection and topology query tests after event contract freezes | STORY-002 |
-| 4 | STORY-004 Live recovery | Subscription/query adapter | Protocol contract and resilience tests | STORY-002–103; OQ-07 |
-| 5 | STORY-005 Operational effects | Safe activity projections | Command/tool/file/error/retry view slices if schemas are independent | STORY-002–103; OQ-06 |
+| 4 | STORY-004 Live recovery | Subscription/query adapter | Protocol contract and resilience tests | STORY-002 and STORY-003 with PD-07 recovery |
+| 5 | STORY-005 Operational effects | Safe activity projections | Command/tool/file/error/retry view slices if schemas are independent | STORY-002 and STORY-003 with PD-06 controls |
 | 6 | STORY-006 Quality evidence | Evidence context | Test/gate categories after shared evidence contract | STORY-002 |
 | 7 | STORY-007 Reviews and correction | Assurance domain | Finding queries and lifecycle tests | STORY-006 |
 | 8 | STORY-008 Artifacts and acceptance | Acceptance application service | Artifact views can precede acceptance command after contract agreement | STORY-006–107 |
-| 9 | STORY-009 Historical analysis | Query context | Individual filters only after common pagination contract | STORY-003, STORY-005 through STORY-008 and OQ-05 |
+| 9 | STORY-009 Historical analysis | Query context | Individual filters only after common pagination contract | STORY-003 and STORY-005 through STORY-008 with PD-05 filters |
 | 10 | STORY-010 Optional metrics | Metrics projection | Only provider-supported measures | STORY-009 and privacy approval |
 
 Each modifying work item receives a dedicated branch/worktree, explicit file or module ownership, isolated runtime ports and database resources, and an integration order. Maximum concurrent task executions remains three; dependency and shared-contract work may reduce actual concurrency.
@@ -500,15 +500,16 @@ The duration of compatibility and deprecation windows is a product/operations de
 - [AWM-001 · OQ-02 · Access model](../architecture/decisions/AWM-001-access-model.md). Single-user local MVP with one authenticated owner and project-scoped, write-only producers.
 - [AWM-002 · OQ-03 · Retention and deletion](../architecture/decisions/AWM-002-retention.md). Keep completed history for 30 days and minimal audit records for 90 days. Limit spooling to 24 hours, sanitize exports, confirm deletion and provide no managed backups.
 - [AWM-003 · OQ-04 · Reference workload](../architecture/decisions/AWM-003-reference-workload.md). Use 3 concurrent executions, 5 subscribers and 100,000 historical events. Submit 1–16 KiB events at 10/s with a 30-second burst at 50/s on 4 CPUs and 8 GiB RAM.
+- [AWM-004 · OQ-06 · Sensitive data and fixtures](../architecture/decisions/AWM-004-sensitive-data.md). Accept only validated metadata. Drop unknown fields, omit unsafe optional fields and reject unsafe required fields or sanitizer failures. No synthetic secret may leak.
+- [AWM-005 · OQ-05 · Historical filters](../architecture/decisions/AWM-005-historical-filters.md). Require project, task, execution, status, activity type, review severity and completion range. Show newest completions first with stable pagination and a clear empty state. Add branch, worktree and agent next, then stage and error category.
+- [AWM-006 · OQ-07 · Reconnect recovery](../architecture/decisions/AWM-006-reconnect-recovery.md). Resume live delivery for 15 minutes. Replay in order without visible duplicates. After expiry or overflow, show catch-up from authorized, retained history.
 
 ### Remaining prerequisite for STORY-001
 
-Product and Security must approve sensitive-data classes, masking fixtures and failure behavior under OQ-06 (AWM-004).
+Confirm the scope, event semantics and acceptance criteria of the context foundation with the Product Owner.
 
 ### Decisions blocking later stories
 
-- OQ-05 before STORY-009 contract refinement.
-- OQ-07 before STORY-004 contract refinement.
 - OQ-08 before operational health presentation is accepted.
 
 ### Architecture decisions required after product answers
@@ -535,11 +536,11 @@ Product and Security must approve sensitive-data classes, masking fixtures and f
 | Ports and adapters | Provisional definition in Section 7 |
 | Domain invariants | Provisional definition in Sections 6 and 9 |
 | Architecture test plan | Defined in Section 15 |
-| OpenAPI contract | **BLOCKED — not safe to author before required product decisions and story-level behavior** |
+| OpenAPI contract | **BLOCKED** pending story-level behavior and contract details in §11 |
 | Compatibility result | NOT_APPLICABLE until a baseline contract exists |
 | Implementation authorization | **DENIED by fail-closed readiness policy** |
 
-Product and Security must resolve OQ-06. The Product Owner can then confirm the STORY-001 scope, event semantics and criteria before requesting refinement.
+Once the Product Owner confirms the STORY-001 scope, event semantics and acceptance criteria, request refinement with the following trigger.
 
 ```text
 refine "docs/stories/product-discovery-input.md"
@@ -584,8 +585,8 @@ Technologies are selected for the accepted local-first Codex MVP, JDK 25 compati
 - Select the authentication mechanism and configure Spring Security within the approved OQ-02 access model.
 - Design scheduling, deletion and audit storage against OQ-03.
 - Size buffers, rate limits and indexes using measured results from the OQ-04 workload.
-- Redaction library versus explicit allow-list rules waits for OQ-06; custom regex-only masking is not approved.
-- SSE versus WebSocket waits for STORY-004 and OQ-07. SSE is the simpler candidate for one-way updates and native resume semantics; WebSocket remains a candidate only if bidirectional behavior is accepted.
+- The metadata allow-list is required by PD-06. Library choice remains open. Generic regular expressions alone cannot establish compliance.
+- STORY-004 will select the transport for PD-07. Evaluate SSE for one-way delivery and WebSocket if two-way messaging is required. Neither replaces application checkpoint checks.
 - Angular, Phaser, dashboard visualization, and browser end-to-end tooling require separate frontend stories and are outside this backend refinement.
 
 ## 24. Architecture and design-pattern decision
@@ -611,7 +612,7 @@ Microservices are rejected for the MVP because independent deployment and team o
 | Repository | Aggregate roots require persistence without R2DBC leakage | Domain-owned interfaces implemented by PostgreSQL/R2DBC adapters | Direct SQL in application services is simpler initially but violates dependency inversion |
 | Factory | Accepted-event creation must atomically validate identity, time, schema, and sanitization invariants | Domain/application factory produces an accepted fact or explicit rejection | Public constructors permit invalid combinations |
 | Observer / publish-subscribe | Accepted facts feed projections and live subscribers without synchronous coupling | Accepted-event publisher notifies projection adapters after durable acceptance | Direct calls are simpler but make slow subscribers part of ingestion correctness |
-| Strategy | Sanitization may vary by provider/schema after OQ-06 | Intake context holds an injected sanitization policy selected at composition | A conditional function remains preferred until a second real policy exists |
+| Strategy | Sanitization may vary by provider/schema under PD-06 | Intake context holds an injected sanitization policy selected at composition | A conditional function remains preferred until a second real policy exists |
 | State, initially as transition functions | Execution behavior varies by explicit lifecycle state | Pure transition policy validates current state plus event and returns next state | A class per state is deferred until transition behavior becomes complex enough |
 
 Patterns explicitly not selected: Singleton, Mediator, Chain of Responsibility, Visitor, full event sourcing, and a generic service/repository for every data type. They do not currently solve a demonstrated force proportionate to their complexity.
@@ -624,4 +625,4 @@ The portfolio-level dependency graph and all currently safe work items are publi
 
 That catalog contains decision tasks, deterministic engineering-foundation tasks, STORY-001 refinement tasks, and one-hour refinement tasks for STORY-002 through STORY-010. Functional implementation tasks are intentionally not invented for unresolved stories. Each downstream refinement must replace its refinement task with implementation work items of at most 60 minutes before `implement` may start.
 
-**BLOCKED.** The first slice still needs the AWM-004 masking decision and STORY-001 acceptance criteria and event semantics. The three approved product decisions do not authorize a production change.
+**BLOCKED.** The first slice still needs STORY-001 scope, acceptance criteria and event semantics. The approved product decisions do not authorize production changes.

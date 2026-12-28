@@ -264,11 +264,16 @@ Traces: BR-003, BR-004.
 ### AC-005 — Reconnection recovery
 
 **Given** a user loses the live connection while events continue to be accepted<br>
-**When** the user reconnects within the configured recovery window<br>
-**Then** missed events become visible<br>
-**And** the resulting execution view is consistent with the accepted history.
+**When** a valid checkpoint is at most 15 minutes old when the owner reconnects<br>
+**Then** missed authorized events appear in acceptance order per stream without visible duplicates<br>
+**And** the user sees catch-up progress until the view agrees with accepted history.
 
-Traces: BR-018.
+**Given** the checkpoint has expired or a subscriber buffer has overflowed<br>
+**When** the user reconnects or resumes monitoring<br>
+**Then** show a history refresh and recover authorized, retained events<br>
+**And** indicate unavailable history without revealing deleted or inaccessible records.
+
+Traces to BR-002, BR-004, BR-006, BR-017, BR-018 and PD-07.
 
 ### AC-006 — Observable work effects
 
@@ -317,10 +322,15 @@ Traces: BR-013.
 
 ### AC-011 — Security and privacy
 
-**Given** an unauthenticated producer, an unauthorized user, or an event containing a secret fixture<br>
+**Given** an unauthenticated producer or an unauthorized user<br>
 **When** access or ingestion is attempted<br>
-**Then** unauthorized access is denied<br>
-**And** the secret is not displayed or retained in exposed monitoring data<br>
+**Then** deny the operation and audit the denial without disclosing protected data.
+
+**Given** an authorized producer submits an event containing a synthetic secret<br>
+**When** the adapter or collector validates the event<br>
+**Then** omit unsafe optional fields, discard unknown fields and keep the remaining valid event<br>
+**But** reject the entire event if any required field is unsafe or sanitization fails<br>
+**And** no synthetic secret reaches any monitored output<br>
 **And** relevant security activity is auditable without exposing the secret.
 
 Traces: BR-015, BR-016, BR-017.
@@ -328,8 +338,9 @@ Traces: BR-015, BR-016, BR-017.
 ### AC-012 — Historical investigation
 
 **Given** completed executions exist within the retention period<br>
-**When** an authorized user filters by supported execution context, status, activity, severity, or date<br>
-**Then** matching executions remain accessible with their agents, timeline, artifacts, quality evidence, and final outcome.
+**When** an authorized owner filters by project, task, execution, status, activity type, review severity or completion range<br>
+**Then** return each matching attempt once, newest completion first, with stable pagination and access to its agents, timeline, artifacts, quality evidence and outcome<br>
+**And** a valid empty result preserves the filters and offers to clear them.
 
 Traces: BR-005, BR-018.
 
@@ -373,7 +384,7 @@ Traces: BR-019, BR-020.
 | 6 | STORY-006 — Inspect tests and quality gates | Users distinguish deterministic test/gate evidence from agent assertions. | STORY-002 | Must |
 | 7 | STORY-007 — Track reviews and corrections | Users follow findings from identification through revalidation. | STORY-002, STORY-006 | Must |
 | 8 | STORY-008 — Track artifacts and product acceptance | Users access artifact references and distinguish completion from PO approval. | STORY-002, STORY-006, STORY-007 | Must |
-| 9 | STORY-009 — Investigate historical executions | Users filter and reconstruct retained execution outcomes. | STORY-003, STORY-005–108 | Must |
+| 9 | STORY-009 — Investigate historical executions | Users filter and reconstruct retained execution outcomes. | STORY-003, STORY-005 through STORY-008 | Must |
 | 10 | STORY-010 — Report optional efficiency metrics | Users see available performance/token/cost metrics without false zeroes. | STORY-009 | Should |
 
 Security, access isolation, redaction, auditability, and observability are acceptance requirements across every slice, not a final hardening story.
@@ -420,21 +431,21 @@ Each slice must be refined into independently testable stories. Dependencies are
 | PD-02 | [AWM-001 · OQ-02 · Access model](../architecture/decisions/AWM-001-access-model.md). Single-user local MVP with one authenticated owner and project-scoped, write-only producers. | Restrict access to the owner and isolate producer grants by project. |
 | PD-03 | [AWM-002 · OQ-03 · Retention and deletion](../architecture/decisions/AWM-002-retention.md). Keep completed history for 30 days and minimal audit records for 90 days. Limit spooling to 24 hours, sanitize exports, confirm deletion and provide no managed backups. | Keep recent investigations possible while limiting retained data. |
 | PD-04 | [AWM-003 · OQ-04 · Reference workload](../architecture/decisions/AWM-003-reference-workload.md). Use 3 concurrent executions, 5 subscribers and 100,000 historical events. Submit 1–16 KiB events at 10/s with a 30-second burst at 50/s on 4 CPUs and 8 GiB RAM. | Measure live delivery and recovery against a repeatable local workload. |
+| PD-05 | [AWM-005 · OQ-05 · Historical filters](../architecture/decisions/AWM-005-historical-filters.md). Require project, task, execution, status, activity type, review severity and completion range. Show newest completions first with stable pagination and a clear empty state. Add branch, worktree and agent next, then stage and error category. | Let owners find a failed attempt and reopen its evidence. |
+| PD-06 | [AWM-004 · OQ-06 · Sensitive data and fixtures](../architecture/decisions/AWM-004-sensitive-data.md). Accept only validated metadata. Drop unknown fields, omit unsafe optional fields and reject unsafe required fields or sanitizer failures. No synthetic secret may leak. | Preserve useful status updates without collecting confidential input. |
+| PD-07 | [AWM-006 · OQ-07 · Reconnect recovery](../architecture/decisions/AWM-006-reconnect-recovery.md). Resume live delivery for 15 minutes. Replay in order without visible duplicates. After expiry or overflow, show catch-up from authorized, retained history. | Recover short interruptions cheaply while preserving access to retained events. |
 
 ## 19. Open product decisions
 
 | ID | Decision owner | Question | Blocks |
 |---|---|---|---|
-| OQ-05 | Product Owner | Which dashboard filters are mandatory in the first historical-analysis slice? | STORY-009 scope |
-| OQ-06 | Product Owner + Security | Which fields and patterns form the approved sensitive-data masking suite? | Security acceptance |
-| OQ-07 | Product Owner | What recovery window must reconnecting clients receive, and what user experience applies when that window is exceeded? | STORY-004 acceptance |
 | OQ-08 | Product Owner | Is monitoring-delivery health itself visible as a first-class warning to users? | Incomplete-execution experience |
 
 ## 20. Definition of Ready
 
 The first implementation slice is ready for technical refinement only when:
 
-- Apply PD-02 through PD-04 and obtain approval for the OQ-06 masking suite.
+- Apply approved decisions PD-02 through PD-07 to the relevant slices.
 - The slice has a named persona, measurable outcome, bounded scope, and testable acceptance criteria.
 - Required event semantics and correlation fields are agreed at product level without prematurely choosing transport or schemas.
 - Dependencies on earlier stories are satisfied or explicitly planned.
@@ -442,7 +453,7 @@ The first implementation slice is ready for technical refinement only when:
 - Success measurement data can be collected ethically and practically.
 - The Product Owner approves the slice priority.
 
-**NOT READY.** AWM-004 must resolve OQ-06. STORY-001 still needs bounded acceptance criteria and agreed event semantics.
+**NOT READY.** The product decisions required for STORY-001 are recorded. The Product Owner still needs to confirm bounded scope, acceptance criteria and event semantics for this slice.
 
 ## 21. Definition of Done
 
@@ -477,5 +488,5 @@ A delivery slice is done only when:
 
 - Product direction: **ACCEPTED FOR DISCOVERY**.
 - Backlog structure and MVP slicing: **PROPOSED**.
-- Readiness for implementation: **BLOCKED PENDING OPEN PRODUCT DECISIONS**.
-- Required next trigger after decisions: `refine "docs/stories/product-discovery-input.md"` (the workflow selects the next READY story slice from this source).
+- **Implementation remains blocked** pending STORY-001 scope, event semantics, acceptance criteria and technical refinement. OQ-08 concerns the later health display.
+- Once the first slice meets the Definition of Ready, use `refine "docs/stories/product-discovery-input.md"`.

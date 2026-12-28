@@ -16,6 +16,9 @@ All files under `docs/` must be written in English. The executable policy is def
 - [AWM-001 — Access model](architecture/decisions/AWM-001-access-model.md)
 - [AWM-002 — Retention and deletion](architecture/decisions/AWM-002-retention.md)
 - [AWM-003 — Reference workload](architecture/decisions/AWM-003-reference-workload.md)
+- [AWM-004 — Sensitive data and fixtures](architecture/decisions/AWM-004-sensitive-data.md)
+- [AWM-005 — Historical filters](architecture/decisions/AWM-005-historical-filters.md)
+- [AWM-006 — Reconnect recovery](architecture/decisions/AWM-006-reconnect-recovery.md)
 
 ## Technical dossier
 

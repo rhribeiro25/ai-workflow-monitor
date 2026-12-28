@@ -1,11 +1,9 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-28T18:29:57Z`
+Generated at: `2026-12-28T18:41:08Z`
 
-## BACKLOG — 41
+## BACKLOG — 39
 
-- [AWM-005](tasks/AWM-005.md) — Select mandatory historical filters
-- [AWM-006](tasks/AWM-006.md) — Select reconnect recovery behavior
 - [AWM-007](tasks/AWM-007.md) — Decide monitoring-delivery health visibility
 - [AWM-009](tasks/AWM-009.md) — Add PostgreSQL integration-test source set
 - [AWM-010](tasks/AWM-010.md) — Add executable hexagonal ArchUnit gate
@@ -46,9 +44,8 @@ Generated at: `2026-12-28T18:29:57Z`
 - [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
 - [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
 
-## READY — 2
+## READY — 1
 
-- [AWM-004](tasks/AWM-004.md) — Define the sensitive-data policy and fixture suite
 - [AWM-008](tasks/AWM-008.md) — Make the application context test database-independent
 
 ## IN_PROGRESS — WIP 0/3
@@ -67,11 +64,14 @@ _No tasks._
 
 _No tasks._
 
-## DONE — 3
+## DONE — 6
 
 - [AWM-001](tasks/AWM-001.md) — Prepare the MVP access-model decision
 - [AWM-002](tasks/AWM-002.md) — Prepare retention, deletion, and export decision
 - [AWM-003](tasks/AWM-003.md) — Define the MVP reference workload
+- [AWM-004](tasks/AWM-004.md) — Define the sensitive-data policy and fixture suite
+- [AWM-005](tasks/AWM-005.md) — Select mandatory historical filters
+- [AWM-006](tasks/AWM-006.md) — Select reconnect recovery behavior
 
 ## CANCELLED — 0
 
