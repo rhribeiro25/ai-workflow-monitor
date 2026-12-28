@@ -5,7 +5,7 @@
 | Workflow execution ID | `<workflow-execution-id>` |
 | Trigger/request ID | `<request-id>` |
 | Task IDs | `<task-ids>` |
-| Flow | `create_story | refine | implement` |
+| Flow | `create_story`, `refine` or `implement` |
 | Base revision | `<git-revision>` |
 | Manager execution ID | `<agent-execution-id>` |
 | Created at | `<RFC-3339>` |
@@ -27,6 +27,12 @@
 | Work item | Owner | Dependencies | Files/components | Branch/worktree | Exit criteria |
 |---|---|---|---|---|---|
 | `<id>` | `<agent>` | `<ids>` | `<owned paths>` | `<branch and path>` | `<criteria>` |
+
+## Model selection for delegated stages
+
+| Task or request | Stage | Role and skill | Workload and reason | Requested model and effort | Observed model and effort | Fallback or constraint |
+|---|---|---|---|---|---|---|
+| `<id>` | `<stage>` | `<assignment>` | `<class and short reason>` | `<pair or inherit>` | `<reported pair or UNAVAILABLE>` | `<reason or none>` |
 
 ## Parallel groups and integration order
 

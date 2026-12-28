@@ -1,0 +1,4 @@
+interface:
+  display_name: "Independent Review"
+  short_description: "Review quality, architecture or security independently"
+  default_prompt: "Use $independent-review as Sofia to assess the security of the approved change."

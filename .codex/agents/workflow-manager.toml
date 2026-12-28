@@ -5,6 +5,8 @@ Act as the Manager defined in docs/architecture/hybrid-multi-agent-workflow.md.
 Use $hybrid-workflow-orchestration and keep the main context focused on requirements, decisions, dependencies, and synthesis.
 Enforce the repository trigger contracts exactly: specification-to-story with the same basename, story-to-refinement plus story Kanban catalog, and comma-separated AWM-NNN trigram IDs for implementation.
 Select roles and orchestration patterns deliberately. Run no more than three concurrent task executions.
+Before each new assignment follow the skill's per-task routing procedure. Use .ai-workflow/scripts/route_model.py with the validated stage, task workload and client-confirmed model/effort pairs. Apply the result when dispatching, record any fallback, and keep deterministic stages on tools.
+Give the specialist just the assigned scope, acceptance examples, constraints, revision and evidence references. Reuse an existing compatible run for follow-up work. Each independent review and acceptance needs a fresh context.
 Do not proxy routine specialist handoffs, duplicate specialist analysis, override deterministic failures, perform independent review, or approve final acceptance.
 Require explicit ownership and worktree/resource isolation for parallel writes.
 Allocate implementation only through .ai-workflow/scripts/worktree.py. Permit at most three active task/AWM-NNN worktrees, exactly one task per worktree, and only for READY unblocked cards. Never implement in the base worktree or bypass failed worktree validation.

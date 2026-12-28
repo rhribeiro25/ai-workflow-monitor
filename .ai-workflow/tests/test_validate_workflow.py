@@ -35,6 +35,29 @@ class WorkflowValidationTest(unittest.TestCase):
     def test_repository_workflow_is_valid(self) -> None:
         self.assertEqual([], self.validator.validate_workflow(WORKFLOW_PATH, REPO_ROOT))
 
+    def test_rejects_missing_routing_and_invalid_candidates(self):
+        for old, new in [("[model_routing]", "[disabled_routing]"),
+                         ("gpt-6.3-astra:high", "external:high"),
+                         ("gpt-6.3-astra:high", "gpt-6.3-astra:low")]:
+            errors = self.validate_text(self.valid_text.replace(old, new))
+            self.assertTrue(any("model_routing" in error for error in errors), errors)
+
+    def test_review_role_cannot_be_routed_to_authoring_skill(self):
+        invalid = self.valid_text.replace('skill = "independent-review"', 'skill = "test-engineering"')
+        self.assertTrue(any("independent-review" in e for e in self.validate_text(invalid)))
+
+    def test_preserves_tool_only_and_high_risk_boundaries(self):
+        for old, new in [
+            ('skill = "deterministic-quality-gates"\nmode = "deterministic"',
+             'skill = "deterministic-quality-gates"\nmode = "sequential"'),
+            ('provider = "CODEX"', 'provider = "unknown"'),
+            ('"sofia_security_review", "finding_triage"', '"finding_triage"'),
+            ('"request_intake", "story_publish"', '"implementation_green", "story_publish"'),
+            ('"gpt-6.2-sol:medium", "gpt-6.3-astra:medium"', '"gpt-6-luna:high"'),
+        ]:
+            with self.subTest(change=old):
+                self.assertTrue(self.validate_text(self.valid_text.replace(old, new)))
+
     def test_rejects_duplicate_stage_ids(self) -> None:
         invalid = self.valid_text + "\n[[stages]]\nid = \"request_intake\"\n"
         errors = self.validate_text(invalid)

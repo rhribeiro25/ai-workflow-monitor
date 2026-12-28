@@ -1,6 +1,6 @@
 [workflow]
 id = "ai-workflow-monitor-software-delivery"
-version = 6
+version = 7
 status = "active"
 architecture_document = "docs/architecture/hybrid-multi-agent-workflow.md"
 manager_agent = "workflow_manager"
@@ -10,6 +10,19 @@ maximum_correction_attempts = 10
 minimum_line_coverage = 95
 fail_closed = true
 provider = "CODEX"
+
+# Ordered candidates for a new specialist run. Only use pairs advertised by
+# the current Codex client. Omit overrides when none match. Tools bypass routing.
+[model_routing]
+routine = ["gpt-6-luna:high", "gpt-6.2-sol:low", "gpt-6.2-sol:medium"]
+standard = ["gpt-6.2-sol:medium", "gpt-6.3-astra:medium", "gpt-6.3-astra:high"]
+deep = ["gpt-6.3-astra:high", "gpt-6.2-astra:high", "gpt-6.2-sol:high"]
+routine_stages = ["request_intake", "story_publish", "acceptance_report"]
+deep_stages = [
+  "technical_refinement", "architecture_definition", "openapi_contract",
+  "architecture_test_red", "aria_quality_review", "yuki_architecture_review",
+  "sofia_security_review", "finding_triage", "product_acceptance",
+]
 
 [paths]
 specifications = "docs/specification"
@@ -319,7 +332,7 @@ outputs = ["gate-results", "tool-evidence", "blocking-failures"]
 id = "aria_quality_review"
 name = "Aria independent quality review"
 agent = "aria"
-skill = "test-engineering"
+skill = "independent-review"
 mode = "parallel"
 parallel_group = "independent-reviews"
 depends_on = ["quality_gates"]
@@ -332,7 +345,7 @@ outputs = ["quality-findings", "quality-review-decision"]
 id = "yuki_architecture_review"
 name = "Yuki independent architecture review"
 agent = "yuki"
-skill = "architecture-governance"
+skill = "independent-review"
 mode = "parallel"
 parallel_group = "independent-reviews"
 depends_on = ["quality_gates"]
@@ -345,7 +358,7 @@ outputs = ["architecture-findings", "architecture-review-decision"]
 id = "sofia_security_review"
 name = "Sofia independent security review"
 agent = "sofia"
-skill = "architecture-governance"
+skill = "independent-review"
 mode = "parallel"
 parallel_group = "independent-reviews"
 depends_on = ["quality_gates"]

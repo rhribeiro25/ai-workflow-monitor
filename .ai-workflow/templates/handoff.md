@@ -9,6 +9,8 @@
 | Work item ID | `<work-item-id>` |
 | Attempt ID | `<attempt-id>` |
 | Reason | `<handoff reason>` |
+| Target routing | `<stage, skill, workload and rationale, requested pair or inherit, fallback reason or none>` |
+| Observed model and effort | `<client-reported pair or UNAVAILABLE>` |
 
 ## Context summary
 

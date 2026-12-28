@@ -43,6 +43,7 @@ When documentation conflicts, stop and surface the conflict rather than inventin
 ## Project agents and skills
 
 - For an explicit `create story`, `refine`, or `implement` workflow, the main thread coordinates with `$hybrid-workflow-orchestration` and the `workflow_manager` role.
+- Before delegating a workflow stage, use the orchestration skill's model routing procedure for that task. Honor explicit user choices and client restrictions. Keep role, access, evidence and independence requirements unchanged across model choices.
 - Delegate only bounded work that benefits from isolation; use no more than three concurrent subagents and wait for required results before synthesis.
 - Planning roles: `product_owner`, `business_analyst`, `technical_refiner`, `openapi_designer`, and `architecture_agent`.
 - Delivery roles: `kotlin_developer`, `unit_test_engineer`, `integration_test_engineer`, `architecture_test_engineer`, and `checkers`.

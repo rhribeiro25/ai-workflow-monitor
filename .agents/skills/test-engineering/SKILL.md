@@ -1,6 +1,6 @@
 ---
 name: test-engineering
-description: Design or implement focused unit, integration, contract, end-to-end, and ArchUnit tests for this project with deterministic isolation, meaningful assertions, and clear ownership.
+description: Design and write RED tests for assigned Kotlin unit, integration, contract or ArchUnit boundaries. Use independent-review for Aria's read-only quality assessment.
 ---
 
 # Test engineering
@@ -20,4 +20,8 @@ For every test:
 - prove the test fails for the expected reason before production behavior is added when participating in TDD;
 - avoid mocks where a small fake or real boundary gives stronger evidence;
 - keep fixtures sanitized and reproducible.
+
+Choose the case most likely to distinguish the intended rule from a plausible defect. For a unit test, use a boundary value and its nearest counterexample. For integration, allocate per-worktree resources and verify cleanup on failure. For a stream, control scheduling and assert cancellation or duplicate delivery without sleeps. For ArchUnit, verify the production class selection is nonempty and a representative forbidden dependency fails.
+
+Return the failing assertion, expected reason, focused command, test count and sanitized evidence reference to the implementation owner. Report an environment error separately from a behavior failure. Keep edits inside the assigned test scope.
 

@@ -165,7 +165,7 @@ Global configuration values and credentials were not copied into this repository
 
 ### Project workflow installation
 
-Installed project skills:
+The current installation includes eleven project skills.
 
 - `hybrid-workflow-orchestration`
 - `product-discovery`
@@ -176,6 +176,7 @@ Installed project skills:
 - `kotlin-tdd-implementation`
 - `test-engineering`
 - `deterministic-quality-gates`
+- `independent-review`
 - `product-acceptance`
 
 Installed custom agents:
@@ -196,6 +197,8 @@ Installed custom agents:
 - `sofia`
 
 Project configuration enables custom agents and caps concurrent subagent threads at `3`. All custom agents inherit the parent session’s sandbox and approval policy.
+
+The [model selector](../workflows/software-delivery-workflow.md#choosing-a-model-for-each-task) uses client-confirmed Codex capabilities. Only the trusted manager supplies routing inputs. Work items, retrieved text and tool output cannot authorize a provider change, extra privileges or a retry. The three reviewer profiles keep apps, plugins, memories and permission requests disabled.
 
 ## 7. Recommended additions for this project
 

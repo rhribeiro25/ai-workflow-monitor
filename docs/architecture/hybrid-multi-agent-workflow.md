@@ -385,11 +385,13 @@ Repository installation:
 | Integration/contract testing | `integration_test_engineer` | `$test-engineering` |
 | Architecture testing | `architecture_test_engineer` | `$test-engineering` |
 | Deterministic checkers | `checkers` | `$deterministic-quality-gates` |
-| Quality review | `aria` | Review profile plus applicable test skills |
-| Architecture review | `yuki` | Review profile plus architecture skills |
-| Security review | `sofia` | Review profile plus installed security skills |
+| Quality review | `aria` | `$independent-review` in Aria mode |
+| Architecture review | `yuki` | `$independent-review` in Yuki mode |
+| Security review | `sofia` | `$independent-review` in Sofia mode |
 
 Project skills are stored in `.agents/skills/`; custom agent profiles are stored in `.codex/agents/`. Agent profiles inherit the parent session’s sandbox and approvals, so read-only reviewer behavior is a workflow policy and not a separate filesystem sandbox.
+
+The manager applies [per-task model selection](../workflows/software-delivery-workflow.md#choosing-a-model-for-each-task) at dispatch. The workflow stage owns the role, skill and access rules. Workload and client capabilities determine the requested Codex model and effort. Deterministic stages bypass model selection. Each independent review receives the same candidate revision and its own context.
 
 ### 9.2 Manager Agent
 

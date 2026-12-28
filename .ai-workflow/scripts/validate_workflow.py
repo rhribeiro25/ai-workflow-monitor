@@ -11,6 +11,10 @@ from typing import Any
 
 
 EXPECTED_REVIEWERS = {"aria", "yuki", "sofia"}
+TOOL_STAGES = {
+    "kanban_publish", "worktree_allocation", "quality_gates", "revalidation",
+    "pull_request_readiness", "cicd",
+}
 EXPECTED_TRIGGERS = {"create_story", "refine", "implement"}
 EXPECTED_FLOWS = {"create_story", "refine", "implement"}
 EXPECTED_TERMINAL_STATES = {"COMPLETED", "REJECTED", "CANCELLED", "FAILED"}
@@ -127,14 +131,55 @@ def _detect_cycle(dependencies: dict[str, list[str]]) -> list[str] | None:
     return None
 
 
+def _validate_routing(policy: Any, stages: dict[str, dict[str, Any]]) -> list[str]:
+    if not isinstance(policy, dict):
+        return ["model_routing must be a table"]
+    errors = []
+    for tier in ("routine", "standard", "deep"):
+        pairs = policy.get(tier)
+        if not isinstance(pairs, list) or not pairs:
+            errors.append(f"model_routing.{tier} requires ordered candidates")
+            continue
+        for pair in pairs:
+            if not isinstance(pair, str) or not re.fullmatch(
+                r"gpt-[0-9]+(?:\.[0-9]+)?-(?:astra|sol|luna):(?:low|medium|high)", pair
+            ):
+                errors.append(f"model_routing.{tier} requires Codex model:effort pairs")
+            elif tier == "standard" and (pair.endswith(":low") or "-luna:" in pair):
+                errors.append("model_routing.standard requires medium or high effort on Astra or Sol")
+            elif tier == "deep" and (not pair.endswith(":high") or "-luna:" in pair):
+                errors.append("model_routing.deep requires high effort on Astra or Sol")
+    eligible = {key for key, stage in stages.items() if stage.get("mode") != "deterministic"}
+    groups = {}
+    for key in ("routine_stages", "deep_stages"):
+        values = policy.get(key)
+        if not isinstance(values, list) or not all(isinstance(s, str) and s in eligible for s in values):
+            errors.append(f"model_routing.{key} must list known non-deterministic stages")
+            continue
+        groups[key] = set(values)
+    if len(groups) == 2:
+        routine, deep = groups["routine_stages"], groups["deep_stages"]
+        if routine & deep or routine - {"request_intake", "story_publish", "acceptance_report"}:
+            errors.append("model_routing.routine_stages may only contain unambiguous clerical stages")
+        for key, stage in stages.items():
+            if stage.get("agent") in EXPECTED_REVIEWERS or key == "product_acceptance":
+                if key not in deep or stage.get("read_only") is not True:
+                    errors.append(f"model_routing requires deep read-only assessment for {key}")
+    return errors
+
+
 def validate_workflow(path: Path, repo_root: Path) -> list[str]:
-    errors: list[str] = []
     try:
         data = _read_toml(path)
     except FileNotFoundError:
         return [f"workflow definition not found: {path}"]
     except tomllib.TOMLDecodeError as error:
         return [f"invalid workflow TOML: {error}"]
+    return validate_definition(data, repo_root)
+
+
+def validate_definition(data: dict[str, Any], repo_root: Path) -> list[str]:
+    errors: list[str] = []
 
     workflow = data.get("workflow", {})
     expected_values = {
@@ -143,6 +188,7 @@ def validate_workflow(path: Path, repo_root: Path) -> list[str]:
         "minimum_line_coverage": 95,
         "manager_agent": "workflow_manager",
         "final_acceptance_agent": "product_owner",
+        "provider": "CODEX",
     }
     for key, expected in expected_values.items():
         actual = workflow.get(key)
@@ -186,11 +232,14 @@ def validate_workflow(path: Path, repo_root: Path) -> list[str]:
         for dependency in depends_on:
             if dependency not in known_stage_ids:
                 errors.append(f"stage '{stage_id}' references unknown dependency '{dependency}'")
+        if stage.get("mode") not in {"sequential", "parallel", "hierarchical", "handoff", "deterministic"}:
+            errors.append(f"stage '{stage_id}' has invalid mode")
         if stage.get("mode") == "parallel" and not stage.get("parallel_group"):
             errors.append(f"parallel stage '{stage_id}' has no parallel_group")
         if not stage.get("outputs"):
             errors.append(f"stage '{stage_id}' has no declared outputs")
 
+    errors.extend(_validate_routing(data.get("model_routing"), stage_by_id))
     cycle = _detect_cycle(dependencies)
     if cycle:
         errors.append(f"dependency cycle detected: {' -> '.join(cycle)}")
@@ -252,8 +301,9 @@ def validate_workflow(path: Path, repo_root: Path) -> list[str]:
         errors.append("implement flow must include kanban_publish")
 
     kanban_publish = stage_by_id.get("kanban_publish", {})
-    if kanban_publish.get("mode") != "deterministic":
-        errors.append("kanban_publish stage must be deterministic")
+    for stage_id in sorted(TOOL_STAGES):
+        if stage_by_id.get(stage_id, {}).get("mode") != "deterministic":
+            errors.append(f"{stage_id} stage must be deterministic")
     required_kanban_outputs = {"awm-task-ids", "kanban-cards", "kanban-board", "task-sequence"}
     missing_kanban_outputs = required_kanban_outputs - set(kanban_publish.get("outputs", []))
     if missing_kanban_outputs:
@@ -270,6 +320,8 @@ def validate_workflow(path: Path, repo_root: Path) -> list[str]:
     }
     for stage_id, reviewer in expected_review_stages.items():
         stage = stage_by_id.get(stage_id, {})
+        if stage.get("skill") != "independent-review":
+            errors.append(f"review stage '{stage_id}' must use independent-review")
         if stage.get("agent") != reviewer:
             errors.append(f"review stage '{stage_id}' must use agent '{reviewer}'")
         if stage.get("parallel_group") != "independent-reviews":
