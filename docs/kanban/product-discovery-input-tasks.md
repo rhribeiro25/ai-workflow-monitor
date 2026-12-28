@@ -504,3 +504,35 @@ The user approved this scope separately on 2026-12-28. A single stateless policy
 ```
 
 Completion requires RED, GREEN and refactor evidence, all applicable gates including domain isolation and 95% coverage, independent reviews and Product Owner acceptance. The known context failure and missing foundation tasks may prevent acceptance. Preserve any failure and keep the card open until resolved.
+
+### AWM-048 — Retention and history actions
+
+| Field | Value |
+|---|---|
+| Outcome | Evaluate record retention and the eligibility of scoped deletion and sanitized export. |
+| Type and owner | IMPLEMENTATION · kotlin_developer · 45 minutes |
+| Traceability | PD-03, BR-017, BR-018, AC-005, AC-011, AC-012, NFR-04 and [dossier §27](product-discovery-input.md#27-separately-authorized-retention-policy) |
+| Dependency | AWM-002 (DONE) → [AWM-048](tasks/AWM-048.md). Independent of the unmerged AWM-047 policy. |
+| Worktree | `task/AWM-048` in `../ai-workflow-monitor-awm-048` |
+| Ownership | `access/domain/RetentionPolicy.kt` and `RetentionPolicyTest.kt` in the Kotlin source sets. |
+| Constraints | Existing Kotlin and JDK 25 toolchain and JUnit. No new dependencies, storage, transport, migrations or actual deletions. |
+
+Use a pure domain policy with fixed instants. First prove that a deny-all baseline fails one nanosecond before the history cutoff. Implement only the approved rules, consolidate cutoff comparisons and rerun. Keep adapter and integration work separate.
+
+- Keep active history until explicitly deleted. Expire completed history at 30 elapsed days and minimal audit at 90 elapsed days. Test the instant before, at and after each cutoff.
+- Retire spool entries at acknowledgement, scope deletion or exactly 24 hours after enqueue, whichever happens first.
+- Reject unauthorized, mismatched, expired and deleted history actions. Require scope-specific confirmation for early deletion and a successful sanitization result for export.
+- Keep audit independent of history deletion. No policy call may modify stored data.
+
+```bash
+./gradlew test --tests '*RetentionPolicyTest'
+./gradlew assemble
+./gradlew test
+./gradlew check
+./gradlew archTest
+./gradlew koverVerify
+./gradlew detekt
+./gradlew dependencyCheckAnalyze
+```
+
+Completion requires RED, GREEN and refactor evidence, applicable gates including 95% coverage and architecture checks, independent reviews and Product Owner acceptance. Keep validation blocked if the context test or missing foundation tasks prevent these checks.
