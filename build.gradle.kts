@@ -17,6 +17,20 @@ dependencyCheck {
 	nvd.datafeedUrl = "https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-{0}.json.gz"
 }
 
+val offlineScan = gradle.startParameter.isOffline
+
+val secretScan = tasks.register<Exec>("secretScan") {
+	group = "verification"
+	description = "Scan tracked and non-ignored new files with checksum-pinned Gitleaks."
+	commandLine("python3", "gradle/verification/secret_scan.py")
+	if (offlineScan) args("--offline")
+}
+
+// Preserve separate evidence even when dependency analysis rejects a vulnerability.
+tasks.named("dependencyCheckAnalyze") {
+	finalizedBy(secretScan)
+}
+
 java {
 	toolchain {
 		languageVersion = JavaLanguageVersion.of(25)
@@ -62,18 +76,4 @@ kotlin {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
-}
-
-val offlineScan = gradle.startParameter.isOffline
-
-val secretScan = tasks.register<Exec>("secretScan") {
-	group = "verification"
-	description = "Scan tracked and non-ignored new files with checksum-pinned Gitleaks."
-	commandLine("python3", "gradle/verification/secret_scan.py")
-	if (offlineScan) args("--offline")
-}
-
-// Preserve separate evidence even when dependency analysis rejects a vulnerability.
-tasks.named("dependencyCheckAnalyze") {
-	finalizedBy(secretScan)
 }

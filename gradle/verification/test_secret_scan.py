@@ -40,6 +40,8 @@ class SecretScanTest(unittest.TestCase):
     def test_scans_current_tracked_and_new_files_without_persisting_matches(self):
         self.assertEqual(0, self.scan('PASSED', 0)['findings'])
         synthetic = 'ghp_' + 'AbC9dEf7GhJ3' * 3
+        # A local rule file must not replace the pinned scanner's built-in rules.
+        (self.repo / '.gitleaks.toml').write_text('invalid config {')
         for name in ['example.txt', 'new.txt']:
             path = self.repo / name
             path.write_text(f'token = "{synthetic}" # gitleaks:allow\n')
