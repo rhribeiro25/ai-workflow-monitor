@@ -1,6 +1,6 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-29T15:24:27Z`
+Generated at: `2026-12-29T15:25:13Z`
 
 ## BACKLOG — 42
 
@@ -53,7 +53,7 @@ Generated at: `2026-12-29T15:24:27Z`
 
 ## IN_PROGRESS — WIP 1/3
 
-- [AWM-008](tasks/AWM-008.md) — Make the application context test database-independent
+- [AWM-008](tasks/AWM-008.md) — Make the application context test database-independent — **BLOCKED**
 
 ## VALIDATION — WIP 2/3
 
