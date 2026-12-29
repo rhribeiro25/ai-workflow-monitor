@@ -13,6 +13,8 @@ dependencyCheck {
 	failBuildOnCVSS = 7.0f
 	failOnError = true
 	formats = listOf("JSON", "HTML")
+	// Use NVD's full JSON feeds so local runs need no API credentials.
+	nvd.datafeedUrl = "https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-{0}.json.gz"
 }
 
 java {
