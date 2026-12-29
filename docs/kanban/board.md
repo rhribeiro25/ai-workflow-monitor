@@ -1,9 +1,10 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-29T10:30:51Z`
+Generated at: `2026-12-29T10:39:35Z`
 
-## BACKLOG — 39
+## BACKLOG — 40
 
+- [AWM-003](tasks/AWM-003.md) — Generate and score the synthetic monitoring workload and fault trials — **BLOCKED**
 - [AWM-007](tasks/AWM-007.md) — Decide monitoring-delivery health visibility
 - [AWM-009](tasks/AWM-009.md) — Add PostgreSQL integration-test source set
 - [AWM-010](tasks/AWM-010.md) — Add executable hexagonal ArchUnit gate
@@ -54,11 +55,10 @@ Generated at: `2026-12-29T10:30:51Z`
 
 _No tasks._
 
-## VALIDATION — WIP 3/3
+## VALIDATION — WIP 2/3
 
 - [AWM-001](tasks/AWM-001.md) — Enforce project access for local owners and write-only producers — **BLOCKED**
 - [AWM-002](tasks/AWM-002.md) — Apply retention windows and scoped history deletion and export rules — **BLOCKED**
-- [AWM-003](tasks/AWM-003.md) — Generate and score the synthetic monitoring workload and fault trials — **BLOCKED**
 
 ## REVIEW — WIP 0/3
 

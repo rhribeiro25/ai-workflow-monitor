@@ -153,7 +153,7 @@ Completion requires RED, GREEN and refactor evidence, applicable gates including
 | Type and owner | IMPLEMENTATION · kotlin_developer · 60 minutes |
 | Traceability | PD-04, PD-07, SM-01 through SM-05, BR-002, BR-004, BR-006, AC-005, NFR-01 through NFR-03 and [dossier §28](product-discovery-input.md#28-separately-authorized-reference-workload) |
 | Prerequisites | PD-04 and AWM-006 decision approved. Independent of the two policy implementations. |
-| Worktree | `task/AWM-003` in `../ai-workflow-monitor-awm-003` |
+| Worktree | Paused at `8cd7911` on `task/AWM-003`. Worktree released for AWM-005. |
 | Scope | The Kotlin test package `benchmark` only. Existing Kotlin, JDK 25, Jackson and JUnit versions from Gradle. No production, dependency or build changes. |
 
 Use plain fixture values and pure scoring functions. First demonstrate that an empty plan fails the 7,200-event assertion. Implement the profile, exercise the scorer with boundary and invalid observations, then simplify shared generation and checks. Keep integration with ingestion, subscribers and PostgreSQL for later work.
@@ -260,7 +260,7 @@ Completion requires RED, GREEN and refactor evidence, passing applicable gates i
 | Type and owner | IMPLEMENTATION · kotlin_developer · 60 minutes |
 | Traceability | PD-02, PD-03, PD-05, OQ-05, BR-005, BR-006, BR-017, BR-018, AC-012, STORY-009 |
 | Prerequisites | Approved access, retention and history decisions. Synthetic trusted inputs allow testing independently of the unmerged policy branches. |
-| Isolation | Queue behind AWM-004. Allocate `task/AWM-005` in `../ai-workflow-monitor-awm-005` only when capacity permits. |
+| Isolation | The owner prioritized AWM-005 ahead of AWM-004. Use `task/AWM-005` in `../ai-workflow-monitor-awm-005`. |
 | Ownership | `query/domain/HistoryQueryPolicy.kt` and `query/domain/HistoryQueryPolicyTest.kt` under the existing Kotlin main and test package roots. |
 | Constraints | Pure Kotlin and JDK time types. No new dependencies, database, HTTP, UI, provider DTOs or build changes. |
 

@@ -671,7 +671,7 @@ The [work item and fixture checks](product-discovery-input-tasks.md#awm-004--san
 
 ## 30. Standalone historical execution queries
 
-On 2026-12-29 the user approved [AWM-005](tasks/AWM-005.md) for all seven [first-release filters](../architecture/decisions/AWM-005-historical-filters.md), deterministic ordering and stable in-memory pagination with synthetic tests. Queue it behind AWM-004 and retain all three current worktrees. This scheduling order introduces no dependency on the sanitizer.
+On 2026-12-29 the user approved [AWM-005](tasks/AWM-005.md) for all seven [first-release filters](../architecture/decisions/AWM-005-historical-filters.md), deterministic ordering and stable in-memory pagination with synthetic tests. The owner subsequently prioritized AWM-005 ahead of AWM-004 and released the blocked AWM-003 checkout while retaining its branch and evidence. There is no dependency on the sanitizer.
 
 Monitoring Query owns a synchronous Kotlin policy over a bounded collection of immutable, sanitized attempts. A trusted caller supplies the current principal, authorized project scope, available completed attempts, deletion and retention information, observation time and page cap. Evaluate [access](../architecture/decisions/AWM-001-access-model.md) and [retention](../architecture/decisions/AWM-002-retention.md) before matching or producing any result metadata. Exclude active, deleted and expired attempts. At exactly 30 elapsed UTC days after completion the attempt is unavailable. Deny an explicitly unauthorized scope without exposing identifiers or counts.
 
