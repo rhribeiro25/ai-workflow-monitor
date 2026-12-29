@@ -49,6 +49,23 @@ python3 .ai-workflow/scripts/kanban.py allocate \
   --now "<ISO-8601 UTC>"
 ```
 
+## Continuing a task into implementation
+
+One outcome keeps one ID. Document its decision, refinement, implementation scope, tests, gate results, corrections and acceptance on the same card and in its existing catalog entry. Use the same ID in the branch, worktree and report directory. Reserve `allocate` for distinct new outcomes.
+
+For a completed DECISION or REFINEMENT, record the approved implementation scope and update the existing catalog entry. The manager runs this internal command with the actual card details.
+
+```bash
+python3 .ai-workflow/scripts/kanban.py promote "<AWM-NNN>" \
+  --title "<implementation outcome>" --owner kotlin_developer \
+  --scope "<approved scope and refinement link>" --dependencies "<other IDs or none>" \
+  --budget-minutes 45 --now "<ISO-8601 UTC>"
+```
+
+Promotion preserves the earlier phase and reports, changes the card type to IMPLEMENTATION and returns it to BACKLOG. Recheck scope, dependencies, approvals and budget before moving to READY. Normal worktree, validation and acceptance rules still apply. Resume an existing implementation on its recorded branch. A documentation approval cannot establish that the code passed validation.
+
+An explicitly authorized consolidation records retired numbers and their surviving targets in the sequence registry. Retired numbers have no cards and remain unavailable for allocation.
+
 ## Human decisions in real time
 
 When an agent reaches an unresolved product, business, architecture, security, privacy, scope, or risk decision:

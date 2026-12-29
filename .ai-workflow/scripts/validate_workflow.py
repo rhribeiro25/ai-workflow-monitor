@@ -418,6 +418,8 @@ def validate_definition(data: dict[str, Any], repo_root: Path) -> list[str]:
         "allocation": "serialized-deterministic-allocator",
         "registry": ".ai-workflow/task-sequence.toml",
         "reuse_retired_ids": False,
+        "preserve_task_id_for_implementation": True,
+        "promotion_command": "python3 .ai-workflow/scripts/kanban.py promote",
         "manual_id_creation": False,
     }
     for key, expected in expected_task_id_values.items():

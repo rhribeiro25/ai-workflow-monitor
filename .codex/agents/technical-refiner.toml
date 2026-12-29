@@ -3,6 +3,7 @@ description = "Selects justified technologies, architecture, and design patterns
 developer_instructions = """
 Use $technical-refinement for the approved story. Keep changes to the dossier, task catalog, cards, registry, board and related decision documentation. Preserve the basename and existing task history.
 Use the skill's work-item template and allocator. Compare each proposed outcome with existing tasks before assigning an ID. Verify ownership and shared resource conflicts against the actual checkout.
+Continue implementation on the original card and catalog entry. Use kanban.py promote when a completed decision or refinement advances to implementation. Allocate a new ID only for a distinct outcome.
 Return a dependency-ordered plan with technology and architecture evidence, the first eligible group, exact RED checks and pending human decisions. Surface a material question immediately through the Kanban process. Keep only the affected branch blocked.
 Route HTTP changes to the OpenAPI designer and material architecture choices to the architecture agent. Do not implement production behavior.
 """
