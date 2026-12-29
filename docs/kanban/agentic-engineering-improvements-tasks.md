@@ -41,9 +41,12 @@ Every task below owns one observable outcome and keeps RED, GREEN, and REFACTOR 
 
 ```mermaid
 flowchart TD
-    A8[AWM-008 Green context baseline] --> A28[AWM-028 Module boundaries]
+    A8[AWM-008 accepted] --> A28[AWM-028 Module boundaries]
     A8 --> A10[AWM-010 ArchUnit gate]
-    A8 --> A11[AWM-011 Coverage gate]
+    Green[AWM-008 verified test baseline] --> A11[AWM-011 Coverage gate]
+    Green --> A12[AWM-012 Detekt compatibility]
+    A12 --> A13[AWM-013 Detekt gate]
+    Green --> A14[AWM-014 Dependency scanning]
     A28 --> A29[AWM-029 Schema harness]
     A29 --> A30[AWM-030 Identity schema]
     A30 --> A31[AWM-031 Artifact schemas]
@@ -80,7 +83,7 @@ flowchart TD
     A45 --> A46
 ```
 
-The initial executable task remains AWM-008. After it completes, AWM-010, AWM-011, and AWM-028 may proceed in parallel. No new P0 card is READY while its listed dependency remains incomplete.
+The [verified AWM-008 test baseline](product-discovery-input-tasks.md#foundation-gate-prerequisites) permits AWM-011, AWM-012 and AWM-014 to start. AWM-013 requires that baseline and AWM-012's compatibility result. AWM-010 and AWM-028 still require AWM-008 acceptance. The readiness exception does not waive any acceptance gate.
 
 ## 3. Reused foundation tasks
 
@@ -290,7 +293,7 @@ Existing AWM-009 provides PostgreSQL Testcontainers when a database boundary bec
 
 ## 7. P0 integration and release order
 
-1. Complete AWM-008 and then allow AWM-010, AWM-011, and AWM-028 to run with separate worktrees where file ownership permits.
+1. Use the verified AWM-008 test baseline for AWM-011 through AWM-014, respecting AWM-012 before AWM-013. Revalidate AWM-008 with the required gates. Only after acceptance may AWM-010 and AWM-028 proceed.
 2. Integrate module/build foundations before schema cards to avoid repeated Gradle conflicts.
 3. Integrate schemas in identity, artifact/retrieval, then handoff order.
 4. Integrate domain and adapters only after their schemas are on the base revision; rebase each dependent worktree before validation.

@@ -281,6 +281,28 @@ def _state_count(root: Path, state: str, excluding: str | None = None) -> int:
     return count
 
 
+def _transition(
+    root: Path, text: str, task_id: str, *, to_state: str, actor: str, reason: str,
+    now: str, definition_of_done_confirmed: bool = False,
+) -> str:
+    """Apply one governed transition under the caller's repository lock."""
+    current = _field(text, "State")
+    if to_state not in TRANSITIONS[current]:
+        raise ValueError(f"Invalid Kanban transition: {current} -> {to_state}")
+    if _field(text, "Blocked") == "true" and to_state not in {"BACKLOG", "CANCELLED"}:
+        raise ValueError("A blocked task cannot advance")
+    limit = WIP_LIMITS.get(to_state)
+    if limit is not None and _state_count(root, to_state, excluding=task_id) >= limit:
+        raise ValueError(f"WIP limit reached for {to_state}: {limit}")
+    if to_state == "DONE" and not definition_of_done_confirmed:
+        raise ValueError("Definition of Done confirmation is required")
+    text = _replace_field(text, "State", to_state)
+    text = _replace_field(text, "Updated at", now)
+    row = f"| {_clean(now)} | {current} | {to_state} | {_clean(actor)} | {_clean(reason)} |"
+    text = _append_row(text, "<!-- transitions -->", row)
+    return text
+
+
 def move_task(
     root: Path,
     task_id: str,
@@ -296,20 +318,10 @@ def move_task(
     with _repository_lock(root):
         path = _card_path(root, task_id)
         text = path.read_text(encoding="utf-8")
-        current = _field(text, "State")
-        if to_state not in TRANSITIONS[current]:
-            raise ValueError(f"Invalid Kanban transition: {current} -> {to_state}")
-        if _field(text, "Blocked") == "true" and to_state not in {"BACKLOG", "CANCELLED"}:
-            raise ValueError("A blocked task cannot advance")
-        limit = WIP_LIMITS.get(to_state)
-        if limit is not None and _state_count(root, to_state, excluding=task_id) >= limit:
-            raise ValueError(f"WIP limit reached for {to_state}: {limit}")
-        if to_state == "DONE" and not definition_of_done_confirmed:
-            raise ValueError("Definition of Done confirmation is required")
-        text = _replace_field(text, "State", to_state)
-        text = _replace_field(text, "Updated at", now)
-        row = f"| {_clean(now)} | {current} | {to_state} | {_clean(actor)} | {_clean(reason)} |"
-        text = _append_row(text, "<!-- transitions -->", row)
+        text = _transition(
+            root, text, task_id, to_state=to_state, actor=actor, reason=reason, now=now,
+            definition_of_done_confirmed=definition_of_done_confirmed,
+        )
         _atomic_write(path, text)
         rebuild_board(root, now=now)
 
@@ -377,7 +389,9 @@ def assign_worktree(
             raise ValueError("Worktree assignment requires a READY task")
         if _field(text, "Blocked") != "false":
             raise ValueError("Worktree assignment requires an unblocked task")
-        if _field(text, "Branch") != "unallocated" or _field(text, "Worktree") != "unallocated":
+        if branch != f"task/{task_id}" or worktree != f"../ai-workflow-monitor-{task_id.lower()}":
+            raise ValueError("Worktree assignment must match the task ID")
+        if _field(text, "Branch") not in {"unallocated", branch} or _field(text, "Worktree") != "unallocated":
             raise ValueError("Task already has a branch or worktree assignment")
         text = _replace_field(text, "Branch", branch)
         text = _replace_field(text, "Worktree", worktree)

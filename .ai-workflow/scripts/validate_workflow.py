@@ -472,6 +472,7 @@ def validate_definition(data: dict[str, Any], repo_root: Path) -> list[str]:
         "clean_base_worktree_required": True,
         "exclusive_lease": True,
         "release_on_finish": True,
+        "release_on_blocked_validation": True,
         "release_command": (
             "python3 .ai-workflow/scripts/worktree.py release "
             "<task-id> --revision <full-commit> --now <iso-8601-utc>"

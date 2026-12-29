@@ -128,7 +128,7 @@ def allocate_worktrees(root: Path, task_ids: list[str], *, now: str) -> dict[str
         if _git(root, "status", "--porcelain").stdout.strip():
             errors.append("Base worktree must be clean before implementation allocation")
 
-        plans: list[tuple[str, str, str, Path]] = []
+        plans: list[tuple[str, str, str, Path, bool]] = []
         for task_id in task_ids:
             if not TASK_ID_PATTERN.fullmatch(task_id):
                 continue
@@ -143,19 +143,36 @@ def allocate_worktrees(root: Path, task_ids: list[str], *, now: str) -> dict[str
                 f"refs/heads/{branch}",
                 check=False,
             ).returncode == 0
-            if branch_exists:
+            card = root / "docs" / "kanban" / "tasks" / f"{task_id}.md"
+            if not card.is_file():
+                continue
+            text = card.read_text(encoding="utf-8")
+            recorded = _card_field(text, "Branch")
+            resume = recorded == branch
+            if _card_field(text, "Worktree") != "unallocated" or recorded not in {"unallocated", branch}:
+                errors.append(f"Unexpected assignment for {task_id}")
+            if resume and not branch_exists:
+                errors.append(f"Retained branch is missing: {branch}")
+            elif branch_exists and not resume:
                 errors.append(f"Implementation branch already exists: {branch}")
+            elif resume:
+                expected = _card_field(text, "Retained revision")
+                if _git(root, "rev-parse", f"refs/heads/{branch}").stdout.strip() != expected:
+                    errors.append(f"Retained branch revision changed: {branch}")
             if absolute_worktree.exists():
                 errors.append(f"Worktree path already exists: {absolute_worktree}")
-            plans.append((task_id, branch, relative_worktree, absolute_worktree))
+            plans.append((task_id, branch, relative_worktree, absolute_worktree, resume))
 
         if errors:
             raise ValueError("\n".join(errors))
 
         kanban = _load_kanban(root)
         allocated: dict[str, Path] = {}
-        for task_id, branch, relative_worktree, absolute_worktree in plans:
-            _git(root, "worktree", "add", "-b", branch, str(absolute_worktree), "main")
+        for task_id, branch, relative_worktree, absolute_worktree, resume in plans:
+            if resume:
+                _git(root, "worktree", "add", str(absolute_worktree), branch)
+            else:
+                _git(root, "worktree", "add", "-b", branch, str(absolute_worktree), "main")
             kanban.assign_worktree(
                 root,
                 task_id,
@@ -168,7 +185,7 @@ def allocate_worktrees(root: Path, task_ids: list[str], *, now: str) -> dict[str
                 task_id,
                 to_state="IN_PROGRESS",
                 actor="workflow_manager",
-                reason="Dedicated implementation worktree allocated",
+                reason="Retained task branch restored" if resume else "Dedicated implementation worktree allocated",
                 now=now,
             )
             allocated[task_id] = absolute_worktree
@@ -203,13 +220,34 @@ def release_worktree(root: Path, task_id: str, *, revision: str, now: str) -> No
                     or _card_field(text, "Worktree") != relative):
                 raise ValueError("Worktree does not match the assigned card")
             state = _card_field(text, "State")
-            if state not in {"DONE", "CANCELLED"}:
+            pause = (
+                state == "VALIDATION"
+                and policy.get("release_on_blocked_validation") is True
+                and _card_field(text, "Blocked") == "true"
+                and _card_field(text, "Blocked reason") not in (None, "none", "")
+            )
+            if state not in {"DONE", "CANCELLED"} and not pause:
                 raise ValueError("Execution has not finished")
             if _git(checkout, "rev-parse", "HEAD").stdout.strip() != revision:
                 raise ValueError("The task revision has changed")
             if _git(checkout, "status", "--porcelain", "--untracked-files=all", "--ignored").stdout:
                 raise ValueError("Preserve local changes and ignored files before release")
 
+            if pause:
+                # Close the execution, not the task. Persist both transitions with the release.
+                for target, reason in (
+                    ("CANCELLED", "Blocked validation run ended. Retain the branch and unresolved checks."),
+                    ("BACKLOG", "Paused for same-branch resumption after the blocker is resolved."),
+                ):
+                    text = kanban._transition(
+                        root, text, task_id, to_state=target,
+                        actor="workflow_manager", reason=reason, now=now,
+                    )
+            if _card_field(text, "Retained revision") is None:
+                marker = f"| Branch | task/{task_id} |"
+                text = text.replace(marker, f"{marker}\n| Retained revision | {revision} |", 1)
+            else:
+                text = kanban._replace_field(text, "Retained revision", revision)
             text = kanban._replace_field(text, "Worktree", "unallocated")
             text = kanban._replace_field(text, "Updated at", now)
             text = kanban._append_row(

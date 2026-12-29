@@ -99,7 +99,7 @@ python3 .ai-workflow/scripts/worktree.py allocate AWM-008 AWM-009 AWM-010 \
   --now "<ISO-8601 UTC>"
 ```
 
-Each task receives branch `task/AWM-NNN` and sibling worktree `../ai-workflow-monitor-awm-nnn`. Allocation is serialized through the shared Git directory and checks actual `git worktree list` capacity. A successful allocation records both values on the card and moves it to `IN_PROGRESS`. A fourth active implementation, a dirty base, a blocked/non-READY card, duplicate ID, existing branch, or existing path blocks the whole preflight.
+Each task receives branch `task/AWM-NNN` and sibling worktree `../ai-workflow-monitor-awm-nnn`. Allocation is serialized through the shared Git directory and checks actual `git worktree list` capacity. A successful allocation records both values on the card and moves it to `IN_PROGRESS`. A fourth active implementation, a dirty base, a blocked/non-READY card, duplicate ID, unverified existing branch or existing path blocks the whole preflight.
 
 ```bash
 python3 .ai-workflow/scripts/worktree.py status
@@ -108,7 +108,7 @@ python3 .ai-workflow/scripts/worktree.py validate
 
 ## Releasing a worktree
 
-At the end of an execution the manager runs the configured release from the main checkout. A completed or explicitly cancelled task releases its slot automatically as part of this workflow. Finish all writers, commit the intended changes on the task branch and verify the full task revision against the handoff. Save the evidence on the original card and under its report directory. Preserve generated build reports locally before cleanup.
+At the end of an execution the manager runs the configured release from the main checkout. Completed, explicitly cancelled and blocked validation runs release their slots at the end of execution. A blocked flag alone does not end a run. Leave active or dirty checkouts alone. Finish all writers, commit the intended changes on the task branch and verify the full task revision against the handoff. Save the evidence on the original card and under its report directory. Preserve generated build reports locally before cleanup.
 
 ```bash
 python3 .ai-workflow/scripts/worktree.py release "AWM-NNN" --revision "<verified full commit>" --now "<ISO-8601 UTC>"
@@ -117,7 +117,11 @@ python3 .ai-workflow/scripts/kanban.py validate
 python3 .ai-workflow/scripts/worktree.py status
 ```
 
-The command checks the assigned branch, path, revision and card under the allocation lock. It refuses unintended changes, untracked files and ignored files. Move only known generated artifacts to safe local storage before release. Leave unknown files in place and report the blocker. Never use forced removal. Save the resulting card and board together. Cleanup only frees the checkout. The task branch, implementation, review history and reports remain available.
+The command checks the assigned branch, path, revision and card under the allocation lock. It refuses unintended changes, untracked files and ignored files. Move only known generated artifacts to safe local storage before release. Leave unknown files in place and report the blocker. Never use forced removal. Save the resulting card and board together. The task branch, implementation, review history and reports remain available.
+
+For an ended blocked validation, the manager records the failed checks before invoking release. The command records `VALIDATION → CANCELLED → BACKLOG` under the Kanban lock. Cancellation closes only the execution. The card retains its blocker, open question and full branch revision, freeing the checkout and validation capacity without marking work accepted.
+
+After resolving the blocker and rechecking readiness, use the normal allocator on the same READY card. It restores the recorded branch only at the retained revision. A missing or changed branch stops allocation for reconciliation. Never create a replacement ID or discard the retained commit.
 
 ## Stored methodology data
 

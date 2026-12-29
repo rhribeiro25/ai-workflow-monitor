@@ -646,6 +646,7 @@ shared_build_directories = false
 shared_ports = false
 shared_container_names = false
 release_on_finish = true
+release_on_blocked_validation = true
 release_command = "python3 .ai-workflow/scripts/worktree.py release <task-id> --revision <full-commit> --now <iso-8601-utc>"
 cleanup = "clean-checkout-only-retain-branch-and-evidence"
 
