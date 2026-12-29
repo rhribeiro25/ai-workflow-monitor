@@ -358,7 +358,7 @@ BACKLOG -> READY -> IN_PROGRESS -> VALIDATION -> REVIEW -> ACCEPTANCE -> DONE
 Any non-terminal state -> CANCELLED
 ```
 
-`BLOCKED` is orthogonal task metadata rather than a Kanban column. The card remains in the stage where flow stopped, records the blocker and decision owner, and cannot advance. IN_PROGRESS, VALIDATION, and REVIEW each have WIP limit `3`; ACCEPTANCE has WIP limit `1`. All transitions are executed by the deterministic repository Kanban command and appended to the card history.
+`BLOCKED` is orthogonal task metadata rather than a Kanban column. While execution is active, the card stays in the affected stage and cannot advance. Ending a blocked validation run returns the card to the backlog with its blocker and decision owner intact. IN_PROGRESS, VALIDATION, and REVIEW each have WIP limit `3`; ACCEPTANCE has WIP limit `1`. All transitions are executed by the deterministic repository Kanban command and appended to the card history.
 
 ## 9. Role catalog
 
@@ -751,7 +751,7 @@ execution:
 - Failure cancels only dependent work, not unrelated work.
 - The orchestrator uses leases or equivalent ownership controls to prevent two agents from mutating one worktree.
 - Integration conflict resolution is a separate owned work item with fresh validation.
-- On completion or explicit cancellation, the manager releases the clean task checkout using [the configured procedure](../kanban/README.md#releasing-a-worktree). The branch, commits, reports and outstanding checks survive cleanup. An active execution keeps its slot.
+- On completion, explicit cancellation or the end of a blocked validation run, the manager releases the clean task checkout using [the configured procedure](../kanban/README.md#releasing-a-worktree). The branch, commits, reports and outstanding checks survive cleanup. An active execution keeps its slot.
 - An execution is escalated after its tenth automated correction attempt; an eleventh attempt requires explicit human approval.
 
 ## 14. Quality gates

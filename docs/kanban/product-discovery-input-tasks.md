@@ -27,11 +27,12 @@ AWM-008 --> AWM-009 --> AWM-016                                         AWM-026 
    |          |
    |          +----------------------------------------------+
    +--> AWM-010                                               |
-   +--> AWM-011                                               |
-   +--> AWM-012 --> AWM-013                                    |
-   +--> AWM-014                                               |
    +--> AWM-015                                               |
    +------------------------------------------------------> AWM-017
+
+AWM-008 verified test baseline --> AWM-011
+                               +-> AWM-012 --> AWM-013
+                               +-> AWM-014
 
 AWM-019 --> AWM-023 --> AWM-024 --> AWM-025 --> AWM-026
 AWM-020 --> AWM-022 ---------------------------> AWM-026
@@ -385,11 +386,19 @@ Completion requires RED, GREEN and refactor evidence, passing mandatory checks i
 
 ## 3. Engineering foundation work items
 
+### Foundation gate prerequisites
+
+The owner approved POLICY-008 on 2026-12-29. [AWM-008 test evidence](../reports/AWM-008/context-20261229T152218Z/gate-result.md) verifies the isolated test commit `d3a9e21f07ed1925368114cd4f614dd8e6de1f8b`. Only AWM-011 through AWM-014 may use this passing context baseline before AWM-008 acceptance. AWM-013 also requires the version and compatibility evidence from AWM-012. All other dependencies are unchanged.
+
+For these four tasks, allocate the normal isolated checkout from main. If the context fix is absent, apply only the verified test commit there with `git cherry-pick -x d3a9e21f07ed1925368114cd4f614dd8e6de1f8b`. If equivalent changes are already present, verify them directly. Resolve any conflicts before proceeding. Run `./gradlew test --tests '*AiWorkflowMonitorApplicationTests'` and `./gradlew check` to confirm the baseline. Coordinate shared Gradle files and keep each gate's own RED test and evidence.
+
+This changes eligibility to start gate setup only. All mandatory gates, including 95% line coverage, static analysis and dependency scanning, independent reviews and Product Owner acceptance still apply. Revalidate on the combined candidate before closing any affected task.
+
 ### AWM-008 — Make the application context test database-independent
 
 - **Outcome:** the context-load test starts deterministically without requiring an unconfigured external R2DBC URL.
 - **Traceability:** refinement Section 3; workflow unit-test gate prerequisite.
-- **Dependencies / parallelization:** none; precedes AWM-009 through AWM-017.
+- **Dependencies / parallelization:** none. The [foundation gate prerequisites](#foundation-gate-prerequisites) distinguish baseline readiness from acceptance.
 - **Owner / scope:** Kotlin/test engineer; test configuration and `AiWorkflowMonitorApplicationTests` only.
 - **Technology and architecture constraints:** Spring Boot Test; no production persistence behavior or hidden production defaults.
 - **Design patterns:** none; test configuration only.
@@ -434,7 +443,7 @@ Completion requires RED, GREEN and refactor evidence, passing mandatory checks i
 
 - **Outcome:** `koverVerify` deterministically enforces 95% line coverage and publishes XML/HTML reports.
 - **Traceability:** DEC-004; workflow coverage gate.
-- **Dependencies / parallelization:** AWM-008; parallel with AWM-010 and AWM-012–AWM-015.
+- **Dependencies / parallelization:** Verified AWM-008 test baseline. Coordinate Gradle changes with other gate owners. See [foundation gate prerequisites](#foundation-gate-prerequisites).
 - **Owner / scope:** build/test engineer; `build.gradle.kts` and version-controlled coverage configuration.
 - **Technology and architecture constraints:** Kover `0.9.11`; exclusions explicit and limited to approved generated code.
 - **Design patterns:** none.
@@ -449,7 +458,7 @@ Completion requires RED, GREEN and refactor evidence, passing mandatory checks i
 
 - **Outcome:** evidence-backed recommendation for an exact Detekt version and configuration path.
 - **Traceability:** workflow static-analysis gate; refinement Section 23.
-- **Dependencies / parallelization:** AWM-008; parallel with other gate work.
+- **Dependencies / parallelization:** Verified AWM-008 test baseline. Isolate the compatibility spike from other build changes. See [foundation gate prerequisites](#foundation-gate-prerequisites).
 - **Owner / scope:** build engineer; disposable branch/worktree, build files, and `build/ai-workflow/` evidence only.
 - **Technology and architecture constraints:** compare stable `1.23.8` with the compatible Detekt 2.x candidate; do not retain both.
 - **Design patterns:** none.
@@ -464,7 +473,7 @@ Completion requires RED, GREEN and refactor evidence, passing mandatory checks i
 
 - **Outcome:** `detekt` runs reproducibly and fails on configured blocking severity without a blanket baseline.
 - **Traceability:** AWM-012; workflow static-analysis gate.
-- **Dependencies / parallelization:** AWM-012; otherwise parallel with AWM-014–AWM-016 if files do not overlap.
+- **Dependencies / parallelization:** Verified AWM-008 test baseline and the AWM-012 compatibility result. Coordinate shared build files. See [foundation gate prerequisites](#foundation-gate-prerequisites).
 - **Owner / scope:** build engineer; Gradle and Detekt configuration only.
 - **Technology and architecture constraints:** exact version selected by AWM-012; compatibility with Kotlin 2.4.21/JDK 25 required.
 - **Design patterns:** none.
@@ -479,7 +488,7 @@ Completion requires RED, GREEN and refactor evidence, passing mandatory checks i
 
 - **Outcome:** `dependencyCheckAnalyze` creates a machine-readable report and enforces the approved severity threshold.
 - **Traceability:** workflow security gate; AC-011.
-- **Dependencies / parallelization:** AWM-008; parallel with other gate work.
+- **Dependencies / parallelization:** Verified AWM-008 test baseline. Coordinate security plugin changes with other build work. See [foundation gate prerequisites](#foundation-gate-prerequisites).
 - **Owner / scope:** security/build engineer; Gradle security plugin configuration and documented cache/API behavior.
 - **Technology and architecture constraints:** OWASP Dependency-Check `13.1.0`; secrets are not committed; network/cache failure is BLOCKED.
 - **Design patterns:** none.

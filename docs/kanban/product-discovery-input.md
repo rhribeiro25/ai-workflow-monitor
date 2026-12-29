@@ -63,7 +63,7 @@ Current repository reality:
 
 - only the Spring Boot application shell exists;
 - no domain, application, adapter, migration, API contract, security configuration, or monitoring behavior exists;
-- the context-load test currently requires database configuration before it can pass;
+- the [AWM-008 candidate](product-discovery-input-tasks.md#foundation-gate-prerequisites) passes the full context test without a developer database and supplies the baseline for AWM-011 through AWM-014 while acceptance remains pending,
 - dedicated integration, architecture, coverage, static-analysis, security, contract, and migration gates are not yet configured.
 
 ## 4. Refinement boundary

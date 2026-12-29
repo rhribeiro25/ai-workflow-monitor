@@ -199,6 +199,12 @@ depends_on = ["cycle_a"]
         invalid = self.valid_text.replace('release_on_finish = true', 'release_on_finish = false', 1)
         self.assertTrue(any("worktree_policy.release_on_finish" in e for e in self.validate_text(invalid)))
 
+    def test_worktree_cleanup_includes_ended_blocked_validation(self) -> None:
+        invalid = self.valid_text.replace('release_on_blocked_validation = true',
+                                          'release_on_blocked_validation = false', 1)
+        errors = self.validate_text(invalid)
+        self.assertTrue(any("worktree_policy.release_on_blocked_validation" in e for e in errors))
+
     def test_documentation_policy_requires_english(self) -> None:
         invalid = self.valid_text.replace(
             'required_language = "English"',
