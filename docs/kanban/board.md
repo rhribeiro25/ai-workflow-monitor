@@ -47,15 +47,15 @@ Generated at: `2026-12-29T16:17:22Z`
 - [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
 - [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
 
-## READY — 2
+## READY — 1
 
 - [AWM-004](tasks/AWM-004.md) — Sanitize file update metadata
-- [AWM-014](tasks/AWM-014.md) — Configure dependency vulnerability scanning
 
-## IN_PROGRESS — WIP 2/3
+## IN_PROGRESS — WIP 3/3
 
 - [AWM-011](tasks/AWM-011.md) — Configure the 95% Kotlin coverage gate
 - [AWM-012](tasks/AWM-012.md) — Spike Detekt compatibility on Kotlin 2.4.21/JDK 25
+- [AWM-014](tasks/AWM-014.md) — Configure dependency vulnerability scanning
 
 ## VALIDATION — WIP 0/3
 
