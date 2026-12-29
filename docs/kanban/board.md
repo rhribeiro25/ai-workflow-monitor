@@ -1,6 +1,6 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-29T10:39:56Z`
+Generated at: `2026-12-29T10:45:22Z`
 
 ## BACKLOG — 40
 
@@ -50,14 +50,15 @@ Generated at: `2026-12-29T10:39:56Z`
 - [AWM-004](tasks/AWM-004.md) — Sanitize file update metadata
 - [AWM-008](tasks/AWM-008.md) — Make the application context test database-independent
 
-## IN_PROGRESS — WIP 1/3
+## IN_PROGRESS — WIP 0/3
 
-- [AWM-005](tasks/AWM-005.md) — Filter and page historical executions
+_No tasks._
 
-## VALIDATION — WIP 2/3
+## VALIDATION — WIP 3/3
 
 - [AWM-001](tasks/AWM-001.md) — Enforce project access for local owners and write-only producers — **BLOCKED**
 - [AWM-002](tasks/AWM-002.md) — Apply retention windows and scoped history deletion and export rules — **BLOCKED**
+- [AWM-005](tasks/AWM-005.md) — Filter and page historical executions — **BLOCKED**
 
 ## REVIEW — WIP 0/3
 
