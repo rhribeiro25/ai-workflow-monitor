@@ -1,6 +1,6 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-28T19:03:40Z`
+Generated at: `2026-12-29T10:06:20Z`
 
 ## BACKLOG — 39
 
@@ -44,19 +44,19 @@ Generated at: `2026-12-28T19:03:40Z`
 - [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
 - [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
 
-## READY — 2
+## READY — 1
 
 - [AWM-008](tasks/AWM-008.md) — Make the application context test database-independent
-- [AWM-049](tasks/AWM-049.md) — Generate and score the synthetic monitoring workload and fault trials
 
 ## IN_PROGRESS — WIP 0/3
 
 _No tasks._
 
-## VALIDATION — WIP 2/3
+## VALIDATION — WIP 3/3
 
 - [AWM-047](tasks/AWM-047.md) — Enforce project access for local owners and write-only producers — **BLOCKED**
 - [AWM-048](tasks/AWM-048.md) — Apply retention windows and scoped history deletion and export rules — **BLOCKED**
+- [AWM-049](tasks/AWM-049.md) — Generate and score the synthetic monitoring workload and fault trials — **BLOCKED**
 
 ## REVIEW — WIP 0/3
 
