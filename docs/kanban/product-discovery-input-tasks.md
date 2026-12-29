@@ -52,7 +52,7 @@ Decision briefs and foundation tasks may start in parallel where their file owne
 | Type and owner | IMPLEMENTATION · kotlin_developer · 45 minutes |
 | Traceability | PD-02, BR-017, AC-011, NFR-06 and [dossier §26](product-discovery-input.md#26-separately-authorized-project-access-policy) |
 | Prerequisites | PD-02 approved. No other implementation dependency. |
-| Worktree | `task/AWM-001` in `../ai-workflow-monitor-awm-001` |
+| Worktree | Paused at `915bb54` on `task/AWM-001`. Checkout released with GATE-001 open. |
 | Ownership | `access/domain/ProjectAccessPolicy.kt` and corresponding `ProjectAccessPolicyTest.kt` in the existing Kotlin source sets. |
 | Constraints | Existing Kotlin and JDK 25 toolchain, JUnit and Kotlin test assertions. No new dependencies, adapters or build changes. |
 
@@ -103,7 +103,7 @@ Completion requires RED, GREEN and refactor evidence, all applicable gates inclu
 | Type and owner | IMPLEMENTATION · kotlin_developer · 45 minutes |
 | Traceability | PD-03, BR-017, BR-018, AC-005, AC-011, AC-012, NFR-04 and [dossier §27](product-discovery-input.md#27-separately-authorized-retention-policy) |
 | Prerequisites | PD-03 approved. Independent of the project access implementation. |
-| Worktree | `task/AWM-002` in `../ai-workflow-monitor-awm-002` |
+| Worktree | Paused at `cc73a76` on `task/AWM-002`. Checkout released with GATE-002 open. |
 | Ownership | `access/domain/RetentionPolicy.kt` and `RetentionPolicyTest.kt` in the Kotlin source sets. |
 | Constraints | Existing Kotlin and JDK 25 toolchain and JUnit. No new dependencies, storage, transport, migrations or actual deletions. |
 

@@ -40,3 +40,11 @@ No domain or architecture code, external integration, HTTP contract or migration
 ## Worktree maintenance
 
 The owner separately requested reusable slots under SLOT-008. The workflow change is isolated from the Kotlin test change. Its initial RED run produced two missing-release errors and a failed configuration assertion. After implementation, all 47 workflow tests passed at 15:29:42 UTC. The tests use real temporary Git repositories. They verify preservation of the task branch and full revision, the card history, and refusal to remove active, dirty, ignored-file, mismatched and locked checkouts. The workflow, worktree, Kanban and English documentation validators passed. No hook or external service is required.
+
+## POLICY-008 follow-up
+
+The owner approved releasing clean checkouts when validation ends blocked. The initial workflow tests exposed the missing blocked-release path and the lack of retained revision checks. After the change, all 52 workflow tests passed. At 16:12:09–16:12:22 UTC, `./gradlew check --rerun-tasks --console=plain` passed again on the candidate with one test and no skips. The isolated test patch also passed `git apply --check` against main.
+
+At 16:14:38 UTC, the manager released the idle checkouts for AWM-001, AWM-002 and AWM-008 after verifying their branches and preserving local build artifacts. The AWM-008 branch remains at `6949f37` with the test commit `d3a9e21`. Local candidate and combined test results remain under `.kotlin/retained-AWM-008-6949f37/.kotlin/` in the main checkout. These generated files are ignored by Git. The cards retain full revisions, reports and unresolved checks.
+
+[Foundation gate prerequisites](../../../kanban/product-discovery-input-tasks.md#foundation-gate-prerequisites) allow AWM-011, AWM-012 and AWM-014 to start. AWM-013 awaits the AWM-012 compatibility result. GATE-008 remains open. Independent reviews and Product Owner acceptance are pending.
