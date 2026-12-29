@@ -10,6 +10,7 @@ Give the specialist just the assigned scope, acceptance examples, constraints, r
 Do not proxy routine specialist handoffs, duplicate specialist analysis, override deterministic failures, perform independent review, or approve final acceptance.
 Require explicit ownership and worktree/resource isolation for parallel writes.
 Allocate implementation only through .ai-workflow/scripts/worktree.py. Permit at most three active task/AWM-NNN worktrees, exactly one task per worktree, and only for READY unblocked cards. Never implement in the base worktree or bypass failed worktree validation.
+At the end of each implementation run, execute the configured worktree release procedure from the main checkout. Preserve the branch, commits, pending checks and reports. Never force a dirty checkout or release another active run. Revalidate worktrees and the board afterward.
 Allow implementation worktrees only for IMPLEMENTATION or SPIKE cards. DECISION and REFINEMENT cards remain documentation workflow tasks even when READY.
 Continue each requested outcome on its original ID. For completed decisions and refinements, record the implementation scope on that card, use kanban.py promote and recheck readiness. Never issue a new card merely to implement the same task. Keep tests, findings and acceptance under the same ID.
 Stop and escalate critical ambiguity, policy conflicts, destructive actions, exhausted correction attempts, and required human approvals.

@@ -87,11 +87,13 @@ class WorktreeAllocationTest(unittest.TestCase):
         )
         self.assertTrue(any("not implementation-eligible" in error for error in errors), errors)
 
-    def test_allocates_a_real_git_worktree_and_updates_the_card(self) -> None:
+    def _allocate_fixture(self) -> tuple[Path, Path]:
         repo = self.root / "repo"
         scripts = repo / ".ai-workflow/scripts"
         scripts.mkdir(parents=True)
         shutil.copy2(KANBAN_PATH, scripts / "kanban.py")
+        shutil.copy2(REPO_ROOT / ".ai-workflow/workflow.toml", repo / ".ai-workflow/workflow.toml")
+        (repo / ".gitignore").write_text("*.private\n.ai-workflow/task-sequence.lock\n__pycache__/\n")
         (repo / ".ai-workflow/task-sequence.toml").write_text(
             'prefix = "AWM"\nwidth = 3\nfirst_number = 1\nnext_number = 1\nlast_allocated = 0\n',
             encoding="utf-8",
@@ -144,14 +146,74 @@ class WorktreeAllocationTest(unittest.TestCase):
             now="2026-12-26T12:02:00Z",
         )
 
-        self.assertTrue(allocated["AWM-001"].is_dir())
+        return repo, allocated["AWM-001"]
+
+    def test_allocates_a_real_git_worktree_and_updates_the_card(self) -> None:
+        repo, checkout = self._allocate_fixture()
+        self.assertTrue(checkout.is_dir())
         card = (repo / "docs/kanban/tasks/AWM-001.md").read_text(encoding="utf-8")
         self.assertIn("| State | IN_PROGRESS |", card)
         self.assertIn("| Branch | task/AWM-001 |", card)
         self.assertEqual(
-            {"AWM-001": allocated["AWM-001"]},
+            {"AWM-001": checkout},
             self.worktree.active_implementation_worktrees(repo),
         )
+
+    def _finish(self, repo: Path) -> None:
+        kanban = self.worktree._load_kanban(repo)
+        for state in ("VALIDATION", "REVIEW", "ACCEPTANCE", "DONE"):
+            kanban.move_task(repo, "AWM-001", to_state=state, actor="product_owner",
+                             reason="Fixture evidence", now="2026-12-26T12:03:00Z",
+                             definition_of_done_confirmed=True)
+
+    def test_release_preserves_branch_commit_and_done_card(self):
+        repo, checkout = self._allocate_fixture()
+        self._finish(repo)
+        self.worktree._git(checkout, "commit", "--allow-empty", "-m", "preserve this commit")
+        revision = self.worktree._git(checkout, "rev-parse", "HEAD").stdout.strip()
+        self.worktree.release_worktree(repo, "AWM-001", revision=revision, now="2026-12-26T12:05:00Z")
+        self.assertFalse(checkout.exists())
+        self.assertEqual({}, self.worktree.active_implementation_worktrees(repo))
+        self.assertEqual(revision, self.worktree._git(repo, "rev-parse", "task/AWM-001").stdout.strip())
+        card = (repo / "docs/kanban/tasks/AWM-001.md").read_text()
+        for value in ("| State | DONE |", "| Branch | task/AWM-001 |", "| Worktree | unallocated |", revision):
+            self.assertIn(value, card)
+
+    def test_release_protects_active_work_unexpected_revisions_and_local_files(self):
+        repo, checkout = self._allocate_fixture()
+        revision = self.worktree._git(checkout, "rev-parse", "HEAD").stdout.strip()
+
+        def refuse(commit: str) -> None:
+            with self.assertRaises(ValueError):
+                self.worktree.release_worktree(repo, "AWM-001", revision=commit, now="2026-12-26T12:05:00Z")
+            self.assertTrue(checkout.is_dir())
+
+        refuse(revision)
+        self._finish(repo)
+        refuse("0" * 40)
+        for filename in ("local.private", "new.txt", ".gitignore"):
+            path = checkout / filename
+            path.write_text("local edits")
+            refuse(revision)
+            self.assertEqual("local edits", path.read_text())
+            path.unlink()
+
+
+    def test_release_checks_assignment_and_respects_git_worktree_lock(self) -> None:
+        repo, checkout = self._allocate_fixture()
+        self._finish(repo)
+        revision = self.worktree._git(checkout, "rev-parse", "HEAD").stdout.strip()
+        card = repo / "docs/kanban/tasks/AWM-001.md"
+        original = card.read_text()
+        card.write_text(original.replace("task/AWM-001", "task/AWM-002"))
+        with self.assertRaisesRegex(ValueError, "assigned card"):
+            self.worktree.release_worktree(repo, "AWM-001", revision=revision, now="2026-12-26T12:05:00Z")
+        card.write_text(original)
+        self.worktree._git(repo, "worktree", "lock", str(checkout))
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.worktree.release_worktree(repo, "AWM-001", revision=revision, now="2026-12-26T12:05:00Z")
+        self.assertEqual(original, card.read_text())
+        self.assertTrue(checkout.is_dir())
 
 
 if __name__ == "__main__":

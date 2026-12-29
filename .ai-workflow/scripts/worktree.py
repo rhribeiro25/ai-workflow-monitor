@@ -8,6 +8,7 @@ import fcntl
 import importlib.util
 import re
 import subprocess
+import tomllib
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
@@ -174,6 +175,53 @@ def allocate_worktrees(root: Path, task_ids: list[str], *, now: str) -> dict[str
         return allocated
 
 
+def release_worktree(root: Path, task_id: str, *, revision: str, now: str) -> None:
+    """End the assigned checkout only. Never force removal, delete a branch or change acceptance."""
+    root = root.resolve()
+    if not TASK_ID_PATTERN.fullmatch(task_id):
+        raise ValueError(f"Invalid task ID: {task_id}")
+    with _allocation_lock(root):
+        if _git(root, "branch", "--show-current").stdout.strip() != "main":
+            raise ValueError("Release must run from the main checkout")
+        with (root / ".ai-workflow/workflow.toml").open("rb") as stream:
+            policy = tomllib.load(stream).get("worktree_policy", {})
+        if policy.get("release_on_finish") is not True:
+            raise ValueError("Worktree release is disabled")
+        relative = f"../ai-workflow-monitor-{task_id.lower()}"
+        checkout = root.parent / f"ai-workflow-monitor-{task_id.lower()}"
+        active = active_implementation_worktrees(root)
+        if active.get(task_id) != checkout or checkout.is_symlink() or not checkout.is_dir():
+            raise ValueError("Expected active task checkout is missing or mismatched")
+
+        kanban = _load_kanban(root)
+        with kanban._repository_lock(root):
+            card = kanban._card_path(root, task_id)
+            text = card.read_text(encoding="utf-8")
+            if (_card_field(text, "Task ID") != task_id
+                    or _card_field(text, "Task type") not in {"IMPLEMENTATION", "SPIKE"}
+                    or _card_field(text, "Branch") != f"task/{task_id}"
+                    or _card_field(text, "Worktree") != relative):
+                raise ValueError("Worktree does not match the assigned card")
+            state = _card_field(text, "State")
+            if state not in {"DONE", "CANCELLED"}:
+                raise ValueError("Execution has not finished")
+            if _git(checkout, "rev-parse", "HEAD").stdout.strip() != revision:
+                raise ValueError("The task revision has changed")
+            if _git(checkout, "status", "--porcelain", "--untracked-files=all", "--ignored").stdout:
+                raise ValueError("Preserve local changes and ignored files before release")
+
+            text = kanban._replace_field(text, "Worktree", "unallocated")
+            text = kanban._replace_field(text, "Updated at", now)
+            text = kanban._append_row(
+                text, "<!-- decisions -->",
+                f"| {kanban._clean(now)} | WORKTREE | Released checkout and retained task/{task_id} "
+                f"at {revision}. | docs/kanban/tasks/{task_id}.md | workflow_manager |",
+            )
+            _git(root, "worktree", "remove", str(checkout))
+            kanban._atomic_write(card, text)
+            kanban.rebuild_board(root, now=now)
+
+
 def validate_repository_worktrees(root: Path) -> list[str]:
     errors: list[str] = []
     active = active_implementation_worktrees(root)
@@ -216,6 +264,10 @@ def _parser() -> argparse.ArgumentParser:
     allocate = subparsers.add_parser("allocate")
     allocate.add_argument("task_ids", nargs="+")
     allocate.add_argument("--now", required=True)
+    release = subparsers.add_parser("release", help="Free a finished clean checkout and keep its branch")
+    release.add_argument("task_id")
+    release.add_argument("--revision", required=True)
+    release.add_argument("--now", required=True)
     subparsers.add_parser("status")
     subparsers.add_parser("validate")
     return parser
@@ -240,9 +292,13 @@ def main() -> int:
         print("Worktree validation: PASSED")
         return 0
     try:
+        if args.command == "release":
+            release_worktree(root, args.task_id, revision=args.revision, now=args.now)
+            print(f"{args.task_id}: checkout released, branch retained")
+            return 0
         allocated = allocate_worktrees(root, args.task_ids, now=args.now)
     except (OSError, subprocess.CalledProcessError, ValueError) as error:
-        print(f"Worktree allocation: BLOCKED\n{error}")
+        print(f"Worktree {args.command}: BLOCKED\n{error}")
         return 1
     for task_id, path in allocated.items():
         print(f"{task_id}: {path}")

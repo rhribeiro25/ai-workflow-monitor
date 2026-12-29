@@ -157,5 +157,7 @@ python3 .ai-workflow/scripts/worktree.py allocate AWM-008 AWM-009 AWM-010 \
 
 The command counts real `git worktree list` entries whose branches match `task/AWM-NNN`. It rejects a fourth active implementation, a dirty base worktree, blocked/non-READY cards, duplicate IDs, existing branches, or existing target paths. Successful allocation records the branch/worktree on each card and moves it to `IN_PROGRESS`.
 
+The workflow manager [releases the assigned checkout](../kanban/README.md#releasing-a-worktree) at the end of an eligible execution. Retain the branch, commit and evidence. Recheck actual capacity before allocating another task.
+
 Runtime evidence must exclude credentials, environment values, raw prompt/response bodies, and unbounded tool output.
 
