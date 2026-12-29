@@ -63,3 +63,17 @@ kotlin {
 tasks.withType<Test> {
 	useJUnitPlatform()
 }
+
+val offlineScan = gradle.startParameter.isOffline
+
+val secretScan = tasks.register<Exec>("secretScan") {
+	group = "verification"
+	description = "Scan tracked and non-ignored new files with checksum-pinned Gitleaks."
+	commandLine("python3", "gradle/verification/secret_scan.py")
+	if (offlineScan) args("--offline")
+}
+
+// Preserve separate evidence even when dependency analysis rejects a vulnerability.
+tasks.named("dependencyCheckAnalyze") {
+	finalizedBy(secretScan)
+}

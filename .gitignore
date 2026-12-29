@@ -30,3 +30,7 @@ replay_pid*
 __pycache__/
 *.py[cod]
 .ai-workflow/task-sequence.lock
+
+# Local security evidence. Commit only the sanitized workflow report.
+/build/reports/secret-scan/
+/build/reports/dependency-check/
