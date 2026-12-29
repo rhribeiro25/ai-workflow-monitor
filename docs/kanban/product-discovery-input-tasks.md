@@ -489,12 +489,12 @@ This changes eligibility to start gate setup only. All mandatory gates, includin
 - **Outcome:** `dependencyCheckAnalyze` reports all findings in machine-readable form and fails for any dependency vulnerability with CVSS ≥ 7.0 (CVSS-014, approved 2026-12-29).
 - **Traceability:** workflow security gate; AC-011.
 - **Dependencies / parallelization:** Verified AWM-008 test baseline. Coordinate security plugin changes with other build work. See [foundation gate prerequisites](#foundation-gate-prerequisites).
-- **Owner / scope:** security/build engineer; Gradle security plugin configuration and documented cache/API behavior.
+- **Owner / scope:** Security and build engineer. CORRECTION-014 authorizes a repository-local Gitleaks gate, tests, sanitized evidence and investigation of the eight blocking CVE IDs. No global installation or hooks. Dependency changes and exceptions require separate approval.
 - **Technology and architecture constraints:** OWASP Dependency-Check `13.1.0`; secrets are not committed; network/cache failure is BLOCKED.
 - **Design patterns:** none.
-- **RED validation:** current task is absent.
-- **Commands:** `./gradlew dependencyCheckAnalyze`; verify the configured report path.
-- **Acceptance criteria:** verify a report is generated, 6.9 stays below the threshold and 7.0 fails. Suppressions require justification and expiry. Treat an unavailable feed or scanner as BLOCKED.
+- **RED validation:** The initial dependency task was absent. For the correction, verify the missing secret report and use a disposable synthetic secret as a negative control.
+- **Commands:** `./gradlew dependencyCheckAnalyze`; verify both reports and run `./gradlew secretScan` independently.
+- **Acceptance criteria:** verify a report is generated, 6.9 stays below the threshold and 7.0 fails. Suppressions require justification and expiry. Treat an unavailable feed or scanner as BLOCKED. Pin and verify Gitleaks by checksum. Require a separate secret-scan report, fail on synthetic leaks and persist no matched content.
 - **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
 - **AI budget:** 45 minutes.
 - **Risks / assumptions / approval:** vulnerability feeds may require network or API configuration; policy exception requires Security approval.
