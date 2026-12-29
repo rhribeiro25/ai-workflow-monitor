@@ -20,9 +20,9 @@ implement <trigram-id>, <trigram-id> [, <trigram-id>...]
 |---|---|---|
 | `create story` | `docs/specification/<file-name>.md` | `docs/stories/<file-name>.md` |
 | `refine` | `docs/stories/<file-name>.md` | `docs/kanban/<file-name>.md` plus `docs/kanban/<file-name>-tasks.md` |
-| `implement` | One to three READY, unblocked `AWM-NNN` cards | Project files, tests, evidence, reviews, and acceptance report |
+| `implement` | One to three existing `AWM-NNN` cards | Project files, tests, evidence, reviews and acceptance under the same IDs |
 
-The basename is invariant between input and documentation outputs. Missing sources, path traversal, basename drift, malformed or duplicate IDs, unknown cards, blocked cards, and cards outside `READY` stop the affected flow.
+The basename is invariant between input and documentation outputs. Missing sources, path traversal, basename drift, malformed or duplicate IDs and unknown cards stop the affected flow. Apply [same-card promotion](../kanban/README.md#continuing-a-task-into-implementation) to an approved implementation of a completed decision or refinement. Resume existing work under its own ID. Blocked cards stay at the affected stage. New worktrees require READY, unblocked implementation or spike cards.
 
 If the trigger is syntactically valid but the source lacks a required product, architecture, security, scope, or acceptance decision, the workflow records a structured question, blocks only the affected story/task, and asks the user immediately in the active session. After the answer, it updates the source and all derived documents before resuming; silence is not approval.
 

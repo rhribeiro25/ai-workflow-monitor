@@ -176,18 +176,28 @@ def allocate_task(
         raise ValueError(f"Invalid task type: {task_type}")
     with _repository_lock(root):
         registry_path = _registry_path(root)
-        with registry_path.open("rb") as stream:
-            registry = tomllib.load(stream)
+        registry_text = registry_path.read_text(encoding="utf-8")
+        registry = tomllib.loads(registry_text)
         prefix = registry.get("prefix")
         width = registry.get("width")
         first_number = registry.get("first_number")
         number = registry.get("next_number")
-        if prefix != "AWM" or width != 3 or first_number != 1 or not isinstance(number, int):
+        retired = registry.get("retired", {})
+        if (prefix != "AWM" or width != 3 or first_number != 1 or type(number) is not int
+                or number < 1 or not isinstance(retired, dict)):
             raise ValueError("Invalid task sequence registry")
         task_id = f"{prefix}-{number:0{width}d}"
+        if registry.get("last_allocated") != number - 1 or task_id in retired:
+            raise ValueError(f"Invalid or retired task sequence number: {task_id}")
         card_path = _card_path(root, task_id)
         if card_path.exists():
             raise ValueError(f"Task card already exists: {task_id}")
+        # Preserve the retirement ledger and verify both counters before creating a card.
+        counters = {"next_number": number + 1, "last_allocated": number}
+        for key, value in counters.items():
+            registry_text = re.sub(rf"(?m)^{key}\s*=\s*\d+", f"{key} = {value}", registry_text, count=1)
+        if tomllib.loads(registry_text) != {**registry, **counters}:
+            raise ValueError("Cannot safely update task sequence registry")
         _atomic_write(
             card_path,
             _render_card(
@@ -202,12 +212,63 @@ def allocate_task(
                 task_type,
             ),
         )
-        _atomic_write(
-            registry_path,
-            f'prefix = "AWM"\nwidth = 3\nfirst_number = 1\nnext_number = {number + 1}\nlast_allocated = {number}\n',
-        )
+        _atomic_write(registry_path, registry_text)
         rebuild_board(root, now=now)
         return task_id
+
+
+def promote_task(
+    root: Path,
+    task_id: str,
+    *,
+    title: str,
+    owner: str,
+    budget_minutes: int,
+    dependencies: str,
+    scope: str,
+    now: str,
+) -> None:
+    """Continue an approved documentation task on its existing card."""
+    if not 1 <= budget_minutes <= 60 or not all(v.strip() for v in (title, owner, scope)):
+        raise ValueError("Provide the approved scope, title, owner and a budget of 1–60 minutes")
+    if task_id in re.findall(r"AWM-\d+", dependencies):
+        raise ValueError("A task cannot depend on itself")
+    with _repository_lock(root):
+        path = _card_path(root, task_id)
+        text = path.read_text(encoding="utf-8")
+        previous = _field(text, "Task type")
+        if previous not in {"DECISION", "REFINEMENT"} or _field(text, "State") != "DONE":
+            raise ValueError("Only completed decisions and refinements can be promoted")
+        if _field(text, "Blocked") != "false" or _field(text, "Current question") != "none":
+            raise ValueError("Resolve the current question before promotion")
+        if any(_field(text, key) != "unallocated" for key in ("Branch", "Worktree")):
+            raise ValueError("Card already has an implementation assignment")
+        old_title, body = text.split("\n", 1)
+        if not old_title.startswith(f"# {task_id} — ") or _field(text, "Task ID") != task_id:
+            raise ValueError("Task identity does not match the card")
+        old_title = old_title.removeprefix(f"# {task_id} — ")
+        text = f"# {task_id} — {_clean(title)}\n{body}"
+        marker = "## Outcome and Definition of Done\n"
+        if text.count(marker) != 1:
+            raise ValueError("Card is missing its outcome section")
+        text = text.replace(marker, (
+            f"{marker}\n- {_clean(scope)}\n"
+            "- [ ] Implementation criteria and Definition of Done are satisfied with evidence.\n\n"
+            f"## Completed {previous.lower()} — {old_title}\n\n"
+            f"Owner `{_field(text, 'Owner')}` · Budget {_field(text, 'AI execution budget')} · "
+            f"Dependencies {_field(text, 'Dependencies')}\n"
+        ))
+        for key, value in {
+            "Task type": "IMPLEMENTATION", "State": "BACKLOG", "Owner": owner,
+            "Dependencies": dependencies, "AI execution budget": f"{budget_minutes} minutes",
+            "Updated at": now,
+        }.items():
+            text = _replace_field(text, key, value)
+        text = _append_row(text, "<!-- transitions -->",
+                           f"| {_clean(now)} | DONE | BACKLOG | technical_refiner | "
+                           f"Approved implementation scope after {previous.lower()} completion. |")
+        _atomic_write(path, text)
+        rebuild_board(root, now=now)
 
 
 def _state_count(root: Path, state: str, excluding: str | None = None) -> int:
@@ -447,6 +508,19 @@ def validate_repository(root: Path) -> list[str]:
 
     if len(numbers) != len(set(numbers)):
         errors.append("Duplicate numeric AWM task IDs found")
+    active_ids = {f"AWM-{n:03d}" for n in numbers}
+    retired = registry.get("retired", {})
+    if not isinstance(retired, dict):
+        return errors + ["Invalid retirement ledger"]
+    for source, target in retired.items():
+        if not TASK_ID_PATTERN.fullmatch(source) or source in active_ids:
+            errors.append(f"Invalid or still active retired task: {source}")
+            continue
+        number = int(source.split("-")[1])
+        if number < 1 or source != f"AWM-{number:03d}" or not isinstance(target, str) or target not in active_ids:
+            errors.append(f"Invalid retirement or missing target for {source}")
+            continue
+        numbers.append(number)
     last_allocated = registry.get("last_allocated")
     next_number = registry.get("next_number")
     first_number = registry.get("first_number")
@@ -488,6 +562,15 @@ def _parser() -> argparse.ArgumentParser:
         default="IMPLEMENTATION",
     )
     allocate.add_argument("--now", required=True)
+
+    promote = subparsers.add_parser("promote", help="Continue a completed decision or refinement as implementation")
+    promote.add_argument("task_id")
+    promote.add_argument("--title", required=True)
+    promote.add_argument("--owner", required=True)
+    promote.add_argument("--budget-minutes", type=int, required=True)
+    promote.add_argument("--dependencies", required=True)
+    promote.add_argument("--scope", required=True, help="Approved implementation outcome or refinement link")
+    promote.add_argument("--now", required=True)
 
     move = subparsers.add_parser("move")
     move.add_argument("task_id")
@@ -546,6 +629,10 @@ def main() -> int:
                 task_type=args.task_type,
             )
         )
+    elif args.command == "promote":
+        promote_task(root, args.task_id, title=args.title, owner=args.owner,
+                     budget_minutes=args.budget_minutes, dependencies=args.dependencies,
+                     scope=args.scope, now=args.now)
     elif args.command == "move":
         move_task(
             root,

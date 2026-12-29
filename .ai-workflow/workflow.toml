@@ -595,6 +595,8 @@ sequence_scope = "repository-global"
 allocation = "serialized-deterministic-allocator"
 registry = ".ai-workflow/task-sequence.toml"
 reuse_retired_ids = false
+preserve_task_id_for_implementation = true
+promotion_command = "python3 .ai-workflow/scripts/kanban.py promote"
 manual_id_creation = false
 
 [kanban_policy]

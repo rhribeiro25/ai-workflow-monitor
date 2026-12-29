@@ -1,13 +1,13 @@
-# AWM-049 — Reference workload validation
+# AWM-003 — Reference workload validation
 
 | Field | Value |
 |---|---|
 | Result | **BLOCKED** before independent reviews |
 | Workflow execution | `workload-20261228T190308Z` |
-| Item and attempt | [AWM-049](../../../kanban/tasks/AWM-049.md), attempt 1 |
+| Item and attempt | [AWM-003](../../../kanban/tasks/AWM-003.md), attempt 1 |
 | Checker | workflow_manager using deterministic commands |
-| Candidate | `task/AWM-049` at `6f1f7b6` based on `c0aa988` |
-| Worktree | `../ai-workflow-monitor-awm-049` |
+| Candidate | `task/AWM-003` at `6f1f7b6` based on `c0aa988` |
+| Worktree | `../ai-workflow-monitor-awm-003` |
 | Tools | Gradle 9.9.4, Kotlin 2.4.21, JDK 25 toolchain |
 | Fixture tests | 2026-12-28T19:03:58Z through 2026-12-29T10:05:33Z, resumed across sessions |
 | Repository Gradle checks | 2026-12-29T10:05:44Z through 2026-12-29T10:06:01Z |
@@ -16,7 +16,7 @@
 
 The [approved workload](../../../architecture/decisions/AWM-003-reference-workload.md) runs as a deterministic test fixture under [dossier §28](../../../kanban/product-discovery-input.md#28-separately-authorized-reference-workload). All observations in the tests are synthetic. Application latency, database performance and delivery reliability remain unmeasured.
 
-Run `./gradlew test --tests '*ReferenceWorkloadTest'` in the candidate worktree with the Gradle wrapper available. The validation run used an isolated build under `.kotlin/awm-049` with the existing wrapper, unchanged build configuration and a symlink to the candidate sources. The latest local XML evidence is in its `build/test-results/test/` directory.
+Run `./gradlew test --tests '*ReferenceWorkloadTest'` in the candidate worktree with the Gradle wrapper available. The validation run used an isolated build under `.kotlin/awm-003` with the existing wrapper, unchanged build configuration and a symlink to the candidate sources. The latest local XML evidence is in its `build/test-results/test/` directory.
 
 - A repeatable seed yields 100,000 distinct records split evenly across two projects. Three independent continuous trials each schedule 7,200 events for three executions. Tests check spacing, the 30-second burst and actual UTF-8 envelope sizes.
 - The scorer tests 36,000 expected event/subscriber pairs per trial. Each subscriber needs 6,840 timely observations. The tests reject missing admissions, rejected submissions, duplicates, insufficient correlations, isolation violations and incorrect evidence among 1,003 completed executions.
@@ -40,6 +40,12 @@ The workflow, worktree, Kanban and English documentation validators passed, as d
 
 An isolated compilation with the policy sources and tests from `4560b34` and `af0a7e8` also passed. The command `./gradlew test --tests '*PolicyTest' --tests '*ReferenceWorkloadTest' --console=plain` ran 42 tests with zero failures or skips. This check did not merge either policy branch.
 
+## Task identity verification on 2026-12-29
+
+At `07f9fe5` the workload uses AWM-001, AWM-002 and AWM-003. The focused test now checks the three IDs explicitly. It failed on the previous identities and all 21 tests passed after updating the fixture. The command was `./gradlew test --tests '*ReferenceWorkloadTest' --console=plain --rerun-tasks`.
+
+An isolated build combined this revision with the unchanged policy sources from `4560b34` and `af0a7e8`. All 42 focused tests passed with no skips. The full `./gradlew check --console=plain` ran 43 tests. Only `AiWorkflowMonitorApplicationTests.contextLoads` failed because Spring could not determine a suitable R2DBC connection URL. The implementation remains blocked.
+
 ## Handoff
 
-Engineering must resolve [AWM-008](../../../kanban/tasks/AWM-008.md) and supply the checks tracked by [AWM-011](../../../kanban/tasks/AWM-011.md), [AWM-012](../../../kanban/tasks/AWM-012.md), [AWM-013](../../../kanban/tasks/AWM-013.md) and [AWM-014](../../../kanban/tasks/AWM-014.md). Revalidate before clearing GATE-049. Independent reviews, Product Owner acceptance and integration remain pending.
+Engineering must resolve [AWM-008](../../../kanban/tasks/AWM-008.md) and supply the checks tracked by [AWM-011](../../../kanban/tasks/AWM-011.md), [AWM-012](../../../kanban/tasks/AWM-012.md), [AWM-013](../../../kanban/tasks/AWM-013.md) and [AWM-014](../../../kanban/tasks/AWM-014.md). Revalidate before clearing GATE-003. Independent reviews, Product Owner acceptance and integration remain pending.

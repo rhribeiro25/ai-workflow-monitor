@@ -1,13 +1,13 @@
-# AWM-048 — Retention policy validation
+# AWM-002 — Retention policy validation
 
 | Field | Value |
 |---|---|
 | Result | **BLOCKED** before independent review |
 | Workflow execution | `retention-20261228T185533Z` |
-| Item and attempt | [AWM-048](../../../kanban/tasks/AWM-048.md), attempt 1 |
+| Item and attempt | [AWM-002](../../../kanban/tasks/AWM-002.md), attempt 1 |
 | Checker | workflow_manager using deterministic commands |
-| Candidate | `task/AWM-048` at `77fedc0` based on `89bc458` |
-| Worktree | `../ai-workflow-monitor-awm-048` |
+| Candidate | `task/AWM-002` at `77fedc0` based on `89bc458` |
+| Worktree | `../ai-workflow-monitor-awm-002` |
 | Tools | Gradle 9.9.4, Kotlin 2.4.21, JDK 25 toolchain |
 | Execution interval | 2026-12-28T18:56:26Z to 2026-12-28T18:58:30Z |
 
@@ -15,7 +15,7 @@
 
 The [retention decision](../../../architecture/decisions/AWM-002-retention.md) and [refinement](../../../kanban/product-discovery-input.md#27-separately-authorized-retention-policy) cover elapsed time and eligibility. Tests use UTC instants spanning leap day, exercise both sides of each cutoff to nanosecond precision and check acknowledgement, missing permissions, operation mismatch, scope mismatch, deleted history and sanitization failure. Trusted callers must supply current owner authorization, scope confirmation, sanitization outcomes and original timestamps. The policy performs no storage, deletion or export operations.
 
-The isolated Gradle project under `.kotlin/awm-048` used the existing wrapper and unchanged build files, with `src` linked to the worktree sources. The latest local XML reports are in that directory under `build/test-results/test/`.
+The isolated Gradle project under `.kotlin/awm-002` used the existing wrapper and unchanged build files, with `src` linked to the worktree sources. The latest local XML reports are in that directory under `build/test-results/test/`.
 
 | Step | Command | Exit | Observation |
 |---|---|---:|---|
@@ -36,8 +36,8 @@ The workflow, worktree, Kanban and English documentation validators passed. All 
 
 - `jdeps -verbose:class -filter:none` on all five compiled domain classes found 23 referenced types. They were confined to the domain, Java language and time types, Kotlin and annotations. ArchUnit remains outstanding.
 - In a disposable copy, six mutations changed the cutoff to inclusive or removed the scope, confirmation, sanitization, acknowledgement or deletion guard. The same twelve tests caught each mutation with 4, 1, 1, 1, 1 and 3 failures respectively.
-- An isolated compilation combined the candidate with the two policy and test files from `task/AWM-047` at `4560b34`. Running `./gradlew test --tests '*PolicyTest' --console=plain` passed all 21 cases. The application still needs to connect these policies.
+- An isolated compilation combined the candidate with the two policy and test files from `task/AWM-001` at `4560b34`. Running `./gradlew test --tests '*PolicyTest' --console=plain` passed all 21 cases. The application still needs to connect these policies.
 
 ## Handoff
 
-Engineering must resolve [AWM-008](../../../kanban/tasks/AWM-008.md) and supply the gates tracked by [AWM-010](../../../kanban/tasks/AWM-010.md), [AWM-011](../../../kanban/tasks/AWM-011.md), [AWM-012](../../../kanban/tasks/AWM-012.md), [AWM-013](../../../kanban/tasks/AWM-013.md) and [AWM-014](../../../kanban/tasks/AWM-014.md). Revalidate before clearing GATE-048. Independent reviews, Product Owner acceptance and integration remain pending.
+Engineering must resolve [AWM-008](../../../kanban/tasks/AWM-008.md) and supply the gates tracked by [AWM-010](../../../kanban/tasks/AWM-010.md), [AWM-011](../../../kanban/tasks/AWM-011.md), [AWM-012](../../../kanban/tasks/AWM-012.md), [AWM-013](../../../kanban/tasks/AWM-013.md) and [AWM-014](../../../kanban/tasks/AWM-014.md). Revalidate before clearing GATE-002. Independent reviews, Product Owner acceptance and integration remain pending.
