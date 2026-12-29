@@ -475,7 +475,7 @@ This changes eligibility to start gate setup only. All mandatory gates, includin
 - **Traceability:** AWM-012; workflow static-analysis gate.
 - **Dependencies / parallelization:** Verified AWM-008 test baseline and the AWM-012 compatibility result. Coordinate shared build files. See [foundation gate prerequisites](#foundation-gate-prerequisites).
 - **Owner / scope:** build engineer; Gradle and Detekt configuration only.
-- **Technology and architecture constraints:** exact version selected by AWM-012; compatibility with Kotlin 2.4.21/JDK 25 required.
+- **Technology and architecture constraints:** Use `dev.detekt` version `2.0.0-alpha.8` from the [AWM-012 compatibility report](../reports/AWM-012/detekt-20261229T161647Z/compatibility.md). Confirm compatibility with Kotlin 2.4.21 and JDK 25. Address the two existing `PackageNaming` findings within approved scope.
 - **Design patterns:** none.
 - **RED test:** introduce a disposable known violation and confirm `detekt` fails before removing it.
 - **Commands:** `./gradlew detekt`; `./gradlew check`.
