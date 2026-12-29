@@ -444,7 +444,7 @@ This changes eligibility to start gate setup only. All mandatory gates, includin
 - **Outcome:** `koverVerify` deterministically enforces 95% line coverage and publishes XML/HTML reports.
 - **Traceability:** DEC-004; workflow coverage gate.
 - **Dependencies / parallelization:** Verified AWM-008 test baseline. Coordinate Gradle changes with other gate owners. See [foundation gate prerequisites](#foundation-gate-prerequisites).
-- **Owner / scope:** build/test engineer; `build.gradle.kts` and version-controlled coverage configuration.
+- **Owner / scope:** Build and test engineer. Configure coverage in `build.gradle.kts` and run the real entry point through the existing offline Spring context test (MAIN-011, approved 2026-12-29). Keep every assertion and production source unchanged.
 - **Technology and architecture constraints:** Kover `0.9.11`; exclusions explicit and limited to approved generated code.
 - **Design patterns:** none.
 - **RED test:** `./gradlew koverVerify` initially fails because the task/plugin is absent.
