@@ -1,6 +1,6 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-28T18:50:34Z`
+Generated at: `2026-12-29T10:16:40Z`
 
 ## BACKLOG — 39
 
@@ -52,9 +52,11 @@ Generated at: `2026-12-28T18:50:34Z`
 
 _No tasks._
 
-## VALIDATION — WIP 1/3
+## VALIDATION — WIP 3/3
 
-- [AWM-047](tasks/AWM-047.md) — Enforce project access for local owners and write-only producers — **BLOCKED**
+- [AWM-001](tasks/AWM-001.md) — Enforce project access for local owners and write-only producers — **BLOCKED**
+- [AWM-002](tasks/AWM-002.md) — Apply retention windows and scoped history deletion and export rules — **BLOCKED**
+- [AWM-003](tasks/AWM-003.md) — Generate and score the synthetic monitoring workload and fault trials — **BLOCKED**
 
 ## REVIEW — WIP 0/3
 
@@ -64,11 +66,8 @@ _No tasks._
 
 _No tasks._
 
-## DONE — 6
+## DONE — 3
 
-- [AWM-001](tasks/AWM-001.md) — Prepare the MVP access-model decision
-- [AWM-002](tasks/AWM-002.md) — Prepare retention, deletion, and export decision
-- [AWM-003](tasks/AWM-003.md) — Define the MVP reference workload
 - [AWM-004](tasks/AWM-004.md) — Define the sensitive-data policy and fixture suite
 - [AWM-005](tasks/AWM-005.md) — Select mandatory historical filters
 - [AWM-006](tasks/AWM-006.md) — Select reconnect recovery behavior

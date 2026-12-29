@@ -140,6 +140,68 @@ class KanbanTest(unittest.TestCase):
         errors = self.kanban.validate_repository(self.root)
         self.assertTrue(any("missing persisted task IDs" in error for error in errors), errors)
 
+    def test_retired_number_is_accounted_for_and_never_allocated_again(self):
+        self.allocate("Original")
+        self.allocate("Duplicate")
+        registry = self.root / ".ai-workflow/task-sequence.toml"
+        with registry.open("a") as stream:
+            stream.write('\n[retired]\nAWM-002 = "AWM-001"\n')
+        self.assertTrue(self.kanban.validate_repository(self.root))
+        (self.root / "docs/kanban/tasks/AWM-002.md").unlink()
+        self.assertEqual([], self.kanban.validate_repository(self.root))
+        self.assertEqual("AWM-003", self.allocate("Independent outcome"))
+        self.assertEqual([], self.kanban.validate_repository(self.root))
+        (self.root / "docs/kanban/tasks/AWM-001.md").unlink()
+        self.assertTrue(any("target" in e for e in self.kanban.validate_repository(self.root)))
+
+    def test_allocation_rejects_rewound_counter_pointing_to_retired_id(self):
+        self.allocate("Original")
+        registry = self.root / ".ai-workflow/task-sequence.toml"
+        with registry.open("a") as stream:
+            stream.write('\n[retired]\nAWM-002 = "AWM-001"\n')
+        before = registry.read_bytes()
+        with self.assertRaisesRegex(ValueError, "retired"):
+            self.allocate("Another outcome")
+        self.assertEqual(before, registry.read_bytes())
+        self.assertFalse((self.root / "docs/kanban/tasks/AWM-002.md").exists())
+
+    def test_promote_preserves_completed_decision_and_restarts_readiness_on_same_card(self):
+        task = self.kanban.allocate_task(
+            self.root, title="Decide retention", owner="product_owner", priority="MUST",
+            class_of_service="STANDARD", dependencies="none", budget_minutes=30,
+            now="2026-12-26T12:00:00Z", task_type="DECISION",
+        )
+
+        def promote(dependencies="none"):
+            self.kanban.promote_task(
+                self.root, task, title="Apply retention", owner="kotlin_developer",
+                budget_minutes=45, dependencies=dependencies, scope="Approved UTC cutoff policy",
+                now="2026-12-27T12:00:00Z",
+            )
+
+        with self.assertRaises(ValueError):
+            promote()
+        for state in ("READY", "IN_PROGRESS", "VALIDATION", "REVIEW", "ACCEPTANCE", "DONE"):
+            self.kanban.move_task(
+                self.root, task, to_state=state, actor="product_owner", reason="Decision evidence",
+                now="2026-12-26T13:00:00Z", definition_of_done_confirmed=True,
+            )
+        registry = self.root / ".ai-workflow/task-sequence.toml"
+        before = registry.read_bytes()
+        with self.assertRaisesRegex(ValueError, "itself"):
+            promote(dependencies=task)
+        promote()
+        self.assertEqual(before, registry.read_bytes())
+        card = (self.root / "docs/kanban/tasks/AWM-001.md").read_text()
+        for value in ("| Task type | IMPLEMENTATION |", "| State | BACKLOG |", "Decide retention",
+                      "Apply retention", "Approved UTC cutoff policy", "Decision evidence",
+                      "| DONE | BACKLOG |", "| AI execution budget | 45 minutes |"):
+            self.assertIn(value, card)
+        self.assertIn("Apply retention", (self.root / "docs/kanban/board.md").read_text())
+        with self.assertRaises(ValueError):
+            promote()
+        self.assertEqual([], self.kanban.validate_repository(self.root))
+
     def test_assigns_branch_and_worktree_to_a_ready_task(self) -> None:
         task_id = self.allocate()
         self.kanban.move_task(

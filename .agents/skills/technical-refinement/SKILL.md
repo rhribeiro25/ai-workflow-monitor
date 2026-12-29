@@ -29,7 +29,7 @@ Start with the acceptance examples and inspect the smallest relevant path throug
 
 Break every implementation slice into independently assignable work items with an AI execution budget of at most `60` minutes in the reference repository environment. The budget is a sizing guardrail, not a guaranteed wall-clock completion time.
 
-Allocate each work item with `.ai-workflow/scripts/kanban.py allocate`. The allocator is the only source of task IDs; use its repository-global sequential `AWM-NNN` result in the refinement, dependency graph, and card. Never handcraft or reuse an ID.
+When an existing decision or refinement proceeds to implementation, keep its ID, catalog entry, decisions and evidence. Use `.ai-workflow/scripts/kanban.py promote` for the completed documentation phase and recheck readiness. Keep the approved decision as a prerequisite within the card and avoid self-dependencies. Use `.ai-workflow/scripts/kanban.py allocate` only for distinct new outcomes. Never issue another ID just to implement or document the same task.
 
 Every work item must contain:
 

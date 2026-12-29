@@ -1,5 +1,10 @@
 prefix = "AWM"
 width = 3
 first_number = 1
-next_number = 48
-last_allocated = 47
+next_number = 50
+last_allocated = 49
+
+[retired]
+AWM-047 = "AWM-001"
+AWM-048 = "AWM-002"
+AWM-049 = "AWM-003"
