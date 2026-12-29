@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
 	id("org.owasp.dependencycheck") version "13.1.0"
 	kotlin("jvm") version "2.4.21"
@@ -13,6 +15,7 @@ dependencyCheck {
 	failBuildOnCVSS = 7.0f
 	failOnError = true
 	formats = listOf("JSON", "HTML")
+	suppressionFiles.add(file("gradle/verification/product-mismatches.xml").absolutePath)
 	// Use NVD's full JSON feeds so local runs need no API credentials.
 	nvd.datafeedUrl = "https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-{0}.json.gz"
 }
@@ -37,6 +40,30 @@ java {
 	}
 }
 
+// The scanner identifies shaded dependencies by their inner POM. Verify the
+// containing artifacts independently and never grant this exception at runtime.
+pluginManager.withPlugin("dev.detekt") {
+	if (JavaVersion.current() == JavaVersion.VERSION_25 && java.toolchain.languageVersion.get().asInt() == 25) {
+		val approved = mapOf(
+			"kotlin-analysis-api-implementation-2.5.0.jar" to
+				"d59c1b37e453d0af0e03a368c2dc7270556d6ac84b30e5d98f7ce6b814254c36",
+			"kotlin-analysis-api-intellij-implementation-components-2.5.0.jar" to
+				"dfd5f80781ca38acab93bf5a69a6d551e3e490ee5855cdd2e5cb6d7b1b0031d1",
+		)
+		val exceptions = file("gradle/verification/detekt-mismatches.xml").absolutePath
+		val analysisFiles = configurations.getByName("detekt").elements
+		val runtimeFiles = configurations.runtimeClasspath.get().elements
+		dependencyCheck.suppressionFiles.addAll(analysisFiles.zip(runtimeFiles) { tools, runtime ->
+			val verified = approved.all { (name, digest) ->
+				val jar = tools.singleOrNull { it.asFile.name == name }?.asFile
+				jar != null && runtime.none { it.asFile.name == name } &&
+					MessageDigest.getInstance("SHA-256").digest(jar.readBytes()).toHexString() == digest
+			}
+			if (verified) listOf(exceptions) else emptyList()
+		})
+	}
+}
+
 repositories {
 	mavenCentral()
 }
@@ -49,7 +76,7 @@ dependencies {
 	implementation("org.flywaydb:flyway-database-postgresql")
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
 	implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor")
-	implementation("org.springdoc:springdoc-openapi-starter-webflux-ui:3.2.1")
+	implementation("org.springdoc:springdoc-openapi-starter-webflux-api:3.2.1")
 	implementation("org.springframework:spring-jdbc")
 	implementation("tools.jackson.module:jackson-module-kotlin")
 	compileOnly("org.projectlombok:lombok")
