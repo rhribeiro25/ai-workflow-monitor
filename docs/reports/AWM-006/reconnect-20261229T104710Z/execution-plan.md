@@ -14,3 +14,7 @@ Start with the exact-limit RED test, implement eligibility and then exercise rep
 Sensitive routing applies because replay must protect inaccessible history. Intake used workflow_manager with hybrid-workflow-orchestration and refinement used technical_refiner with technical-refinement. Both requested `gpt-6.3-astra:high` with observed pairs unavailable. Use deterministic tools for validation.
 
 No new HTTP, integration, architecture-rule or migration contract applies to this domain policy. Domain architecture checks remain mandatory. Run applicable gates before parallel Aria, Yuki and Sofia reviews and independent Product Owner acceptance. The application context and missing checks are known validation risks.
+
+## Execution record
+
+The manager allocated the worktree at `00450e8` and synchronized the assignment record at `b4b242c`. Test handoff `red006` used `unit_test_engineer` and `test-engineering` for the eligibility cases with `gpt-6.3-astra:high` requested and observed pair unavailable. The coordinator ran the focused commands and handled replay tests, Kotlin GREEN and refactoring in the existing context with `kotlin-tdd-implementation`. Gate execution used `deterministic-quality-gates` directly. See the [candidate results](gate-result.md).
