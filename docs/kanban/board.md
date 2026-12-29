@@ -46,15 +46,14 @@ Generated at: `2026-12-29T10:49:52Z`
 - [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
 - [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
 
-## READY — 3
+## READY — 2
 
 - [AWM-004](tasks/AWM-004.md) — Sanitize file update metadata
-- [AWM-006](tasks/AWM-006.md) — Recover missed events
 - [AWM-008](tasks/AWM-008.md) — Make the application context test database-independent
 
-## IN_PROGRESS — WIP 0/3
+## IN_PROGRESS — WIP 1/3
 
-_No tasks._
+- [AWM-006](tasks/AWM-006.md) — Recover missed events
 
 ## VALIDATION — WIP 2/3
 
