@@ -49,14 +49,13 @@ Generated at: `2026-12-29T20:40:35Z`
 - [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
 - [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
 
-## READY — 2
+## READY — 1
 
 - [AWM-004](tasks/AWM-004.md) — Sanitize file update metadata
+
+## IN_PROGRESS — WIP 1/3
+
 - [AWM-014](tasks/AWM-014.md) — Configure dependency vulnerability scanning
-
-## IN_PROGRESS — WIP 0/3
-
-_No tasks._
 
 ## VALIDATION — WIP 0/3
 
