@@ -12,6 +12,8 @@ The budget is a sizing guardrail for a prepared AI agent in the reference reposi
 
 ## 1. Dependency graph
 
+The graph uses the approved decisions on AWM-001 through AWM-006 as inputs. Each implementation has its own validation and acceptance evidence on the same card. Decision approval alone never counts as implementation acceptance.
+
 ```text
 AWM-001 access model -----------+
 AWM-002 retention --------------+--> AWM-018 --> AWM-019 --> AWM-020 --> AWM-021
@@ -35,11 +37,45 @@ AWM-019 --> AWM-023 --> AWM-024 --> AWM-025 --> AWM-026
 AWM-020 --> AWM-022 ---------------------------> AWM-026
 ```
 
-Decision briefs and foundation tasks may start in parallel where their file ownership does not overlap. Story refinements remain sequential according to product dependencies. Functional implementation is not authorized by this catalog.
+Decision briefs and foundation tasks may start in parallel where their file ownership does not overlap. Story refinements remain sequential according to product dependencies. Implementation is limited to the approved scope recorded under each card.
 
-## 2. Product and security decision work items
+## 2. Product and security work items
 
-### AWM-001 — Prepare the MVP access-model decision
+### AWM-001 — Project access policy
+
+[Current card](tasks/AWM-001.md) · Implementation scope and tests
+
+| Field | Value |
+|---|---|
+| Outcome | Decide whether an authenticated principal may perform one operation in one project. |
+| Type and owner | IMPLEMENTATION · kotlin_developer · 45 minutes |
+| Traceability | PD-02, BR-017, AC-011, NFR-06 and [dossier §26](product-discovery-input.md#26-separately-authorized-project-access-policy) |
+| Prerequisites | PD-02 approved. No other implementation dependency. |
+| Worktree | `task/AWM-001` in `../ai-workflow-monitor-awm-001` |
+| Ownership | `access/domain/ProjectAccessPolicy.kt` and corresponding `ProjectAccessPolicyTest.kt` in the existing Kotlin source sets. |
+| Constraints | Existing Kotlin and JDK 25 toolchain, JUnit and Kotlin test assertions. No new dependencies, adapters or build changes. |
+
+The user approved this scope separately on 2026-12-28. A single stateless policy keeps the access matrix in the domain. Test one active owner grant first against a deny-all baseline. Then cover the entire role matrix, refactor for explicit denial and rerun. Split out any credential or adapter work before expanding this bounded task.
+
+- An active owner grant permits project registration, grant management, history, live delivery, replay, sanitized evidence, export and confirmed deletion in scope. It cannot submit as a producer.
+- An active producer grant permits only event submission in that project. No role grants access to raw content or orchestration.
+- Missing identity, missing grant, principal or project mismatch and revoked grants deny every operation. Recheck a revoked grant on the next live or replay decision.
+- Test the decision directly with synthetic identities. HTTP, migration and integration tests belong to later adapter work.
+
+```bash
+./gradlew test --tests '*ProjectAccessPolicyTest'
+./gradlew assemble
+./gradlew test
+./gradlew check
+./gradlew archTest
+./gradlew koverVerify
+./gradlew detekt
+./gradlew dependencyCheckAnalyze
+```
+
+Completion requires RED, GREEN and refactor evidence, all applicable gates including domain isolation and 95% coverage, independent reviews and Product Owner acceptance. The known context failure and missing foundation tasks may prevent acceptance. Preserve any failure and keep the card open until resolved.
+
+#### Completed decision — Prepare the MVP access-model decision
 
 [AWM-001 · OQ-02 · Access model](../architecture/decisions/AWM-001-access-model.md) was approved on 2026-12-28.
 
@@ -56,7 +92,41 @@ Decision briefs and foundation tasks may start in parallel where their file owne
 - **AI budget:** 45 minutes.
 - **Risks / assumptions / approval:** assumes local-first remains preferred; requires Product Owner and Security approval.
 
-### AWM-002 — Prepare retention, deletion, and export decision
+### AWM-002 — Retention and history actions
+
+[Current card](tasks/AWM-002.md) · Implementation scope and tests
+
+| Field | Value |
+|---|---|
+| Outcome | Evaluate record retention and the eligibility of scoped deletion and sanitized export. |
+| Type and owner | IMPLEMENTATION · kotlin_developer · 45 minutes |
+| Traceability | PD-03, BR-017, BR-018, AC-005, AC-011, AC-012, NFR-04 and [dossier §27](product-discovery-input.md#27-separately-authorized-retention-policy) |
+| Prerequisites | PD-03 approved. Independent of the project access implementation. |
+| Worktree | `task/AWM-002` in `../ai-workflow-monitor-awm-002` |
+| Ownership | `access/domain/RetentionPolicy.kt` and `RetentionPolicyTest.kt` in the Kotlin source sets. |
+| Constraints | Existing Kotlin and JDK 25 toolchain and JUnit. No new dependencies, storage, transport, migrations or actual deletions. |
+
+Use a pure domain policy with fixed instants. First prove that a deny-all baseline fails one nanosecond before the history cutoff. Implement only the approved rules, consolidate cutoff comparisons and rerun. Keep adapter and integration work separate.
+
+- Keep active history until explicitly deleted. Expire completed history at 30 elapsed days and minimal audit at 90 elapsed days. Test the instant before, at and after each cutoff.
+- Retire spool entries at acknowledgement, scope deletion or exactly 24 hours after enqueue, whichever happens first.
+- Reject unauthorized, mismatched, expired and deleted history actions. Require scope-specific confirmation for early deletion and a successful sanitization result for export.
+- Keep audit independent of history deletion. No policy call may modify stored data.
+
+```bash
+./gradlew test --tests '*RetentionPolicyTest'
+./gradlew assemble
+./gradlew test
+./gradlew check
+./gradlew archTest
+./gradlew koverVerify
+./gradlew detekt
+./gradlew dependencyCheckAnalyze
+```
+
+Completion requires RED, GREEN and refactor evidence, applicable gates including 95% coverage and architecture checks, independent reviews and Product Owner acceptance. Keep validation blocked if the context test or missing foundation tasks prevent these checks.
+
+#### Completed decision — Prepare retention, deletion, and export decision
 
 [AWM-002 · OQ-03 · Retention and deletion](../architecture/decisions/AWM-002-retention.md) was approved on 2026-12-28.
 
@@ -73,7 +143,38 @@ Decision briefs and foundation tasks may start in parallel where their file owne
 - **AI budget:** 45 minutes.
 - **Risks / assumptions / approval:** legal requirements are unknown; requires Product Owner and Security approval.
 
-### AWM-003 — Define the MVP reference workload
+### AWM-003 — Executable reference workload
+
+[Current card](tasks/AWM-003.md) · Implementation scope and tests
+
+| Field | Value |
+|---|---|
+| Outcome | Reproduce and score the approved benchmark from synthetic input without a running application. |
+| Type and owner | IMPLEMENTATION · kotlin_developer · 60 minutes |
+| Traceability | PD-04, PD-07, SM-01 through SM-05, BR-002, BR-004, BR-006, AC-005, NFR-01 through NFR-03 and [dossier §28](product-discovery-input.md#28-separately-authorized-reference-workload) |
+| Prerequisites | PD-04 and AWM-006 decision approved. Independent of the two policy implementations. |
+| Worktree | `task/AWM-003` in `../ai-workflow-monitor-awm-003` |
+| Scope | The Kotlin test package `benchmark` only. Existing Kotlin, JDK 25, Jackson and JUnit versions from Gradle. No production, dependency or build changes. |
+
+Use plain fixture values and pure scoring functions. First demonstrate that an empty plan fails the 7,200-event assertion. Implement the profile, exercise the scorer with boundary and invalid observations, then simplify shared generation and checks. Keep integration with ingestion, subscribers and PostgreSQL for later work.
+
+- Verify 100,000 seed events and three distinct 600-second trials, including project split, identifiers, terminal evidence, timing, burst boundaries and serialized sizes.
+- Require complete admission, per-subscriber latency, correlation accuracy, isolation, duplicate detection and all 1,003 evidence-bearing executions. Exercise failures as well as passing synthetic observations.
+- Exercise duplicate submission, lost acknowledgement, reordering, disconnect and replay, cursor expiry, revocation, deletion and a queued producer. Verify missed IDs and continuing traffic.
+
+```bash
+./gradlew test --tests '*ReferenceWorkloadTest'
+./gradlew assemble
+./gradlew test
+./gradlew check
+./gradlew koverVerify
+./gradlew detekt
+./gradlew dependencyCheckAnalyze
+```
+
+Completion requires RED, GREEN and refactor evidence, applicable mandatory gates, independent reviews and Product Owner acceptance. Keep unavailable checks visible. The tests validate the fixture and scoring rules only. No live performance target can be certified by synthetic timings.
+
+#### Completed decision — Define the MVP reference workload
 
 [AWM-003 · OQ-04 · Reference workload](../architecture/decisions/AWM-003-reference-workload.md) was approved on 2026-12-28.
 
@@ -470,69 +571,3 @@ These tasks produce implementation-ready refinements; they do not implement prod
 - Maximum parallel execution remains three and requires non-overlapping ownership/worktrees.
 - The authoritative cards are `docs/kanban/tasks/AWM-001.md` through `AWM-027.md`; state, blockers, decisions, timestamps, and transitions are maintained by the deterministic Kanban command.
 - AWM-001 through AWM-006 have approved answers. STORY-001 still needs bounded scope, acceptance criteria and agreed event semantics.
-
-## 6. Separately approved implementation
-
-### AWM-047 — Project access policy
-
-| Field | Value |
-|---|---|
-| Outcome | Decide whether an authenticated principal may perform one operation in one project. |
-| Type and owner | IMPLEMENTATION · kotlin_developer · 45 minutes |
-| Traceability | PD-02, BR-017, AC-011, NFR-06 and [dossier §26](product-discovery-input.md#26-separately-authorized-project-access-policy) |
-| Dependency | AWM-001 (DONE) → [AWM-047](tasks/AWM-047.md). No parallel writes to the same policy or tests. |
-| Worktree | `task/AWM-047` in `../ai-workflow-monitor-awm-047` |
-| Ownership | `access/domain/ProjectAccessPolicy.kt` and corresponding `ProjectAccessPolicyTest.kt` in the existing Kotlin source sets. |
-| Constraints | Existing Kotlin and JDK 25 toolchain, JUnit and Kotlin test assertions. No new dependencies, adapters or build changes. |
-
-The user approved this scope separately on 2026-12-28. A single stateless policy keeps the access matrix in the domain. Test one active owner grant first against a deny-all baseline. Then cover the entire role matrix, refactor for explicit denial and rerun. Split out any credential or adapter work before expanding this bounded task.
-
-- An active owner grant permits project registration, grant management, history, live delivery, replay, sanitized evidence, export and confirmed deletion in scope. It cannot submit as a producer.
-- An active producer grant permits only event submission in that project. No role grants access to raw content or orchestration.
-- Missing identity, missing grant, principal or project mismatch and revoked grants deny every operation. Recheck a revoked grant on the next live or replay decision.
-- Test the decision directly with synthetic identities. HTTP, migration and integration tests belong to later adapter work.
-
-```bash
-./gradlew test --tests '*ProjectAccessPolicyTest'
-./gradlew assemble
-./gradlew test
-./gradlew check
-./gradlew archTest
-./gradlew koverVerify
-./gradlew detekt
-./gradlew dependencyCheckAnalyze
-```
-
-Completion requires RED, GREEN and refactor evidence, all applicable gates including domain isolation and 95% coverage, independent reviews and Product Owner acceptance. The known context failure and missing foundation tasks may prevent acceptance. Preserve any failure and keep the card open until resolved.
-
-### AWM-048 — Retention and history actions
-
-| Field | Value |
-|---|---|
-| Outcome | Evaluate record retention and the eligibility of scoped deletion and sanitized export. |
-| Type and owner | IMPLEMENTATION · kotlin_developer · 45 minutes |
-| Traceability | PD-03, BR-017, BR-018, AC-005, AC-011, AC-012, NFR-04 and [dossier §27](product-discovery-input.md#27-separately-authorized-retention-policy) |
-| Dependency | AWM-002 (DONE) → [AWM-048](tasks/AWM-048.md). Independent of the unmerged AWM-047 policy. |
-| Worktree | `task/AWM-048` in `../ai-workflow-monitor-awm-048` |
-| Ownership | `access/domain/RetentionPolicy.kt` and `RetentionPolicyTest.kt` in the Kotlin source sets. |
-| Constraints | Existing Kotlin and JDK 25 toolchain and JUnit. No new dependencies, storage, transport, migrations or actual deletions. |
-
-Use a pure domain policy with fixed instants. First prove that a deny-all baseline fails one nanosecond before the history cutoff. Implement only the approved rules, consolidate cutoff comparisons and rerun. Keep adapter and integration work separate.
-
-- Keep active history until explicitly deleted. Expire completed history at 30 elapsed days and minimal audit at 90 elapsed days. Test the instant before, at and after each cutoff.
-- Retire spool entries at acknowledgement, scope deletion or exactly 24 hours after enqueue, whichever happens first.
-- Reject unauthorized, mismatched, expired and deleted history actions. Require scope-specific confirmation for early deletion and a successful sanitization result for export.
-- Keep audit independent of history deletion. No policy call may modify stored data.
-
-```bash
-./gradlew test --tests '*RetentionPolicyTest'
-./gradlew assemble
-./gradlew test
-./gradlew check
-./gradlew archTest
-./gradlew koverVerify
-./gradlew detekt
-./gradlew dependencyCheckAnalyze
-```
-
-Completion requires RED, GREEN and refactor evidence, applicable gates including 95% coverage and architecture checks, independent reviews and Product Owner acceptance. Keep validation blocked if the context test or missing foundation tasks prevent these checks.

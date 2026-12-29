@@ -35,6 +35,11 @@ class WorkflowValidationTest(unittest.TestCase):
     def test_repository_workflow_is_valid(self) -> None:
         self.assertEqual([], self.validator.validate_workflow(WORKFLOW_PATH, REPO_ROOT))
 
+    def test_same_task_implementation_is_required(self):
+        invalid = self.valid_text.replace("preserve_task_id_for_implementation = true",
+                                          "preserve_task_id_for_implementation = false")
+        self.assertTrue(any("preserve_task_id" in e for e in self.validate_text(invalid)))
+
     def test_rejects_missing_routing_and_invalid_candidates(self):
         for old, new in [("[model_routing]", "[disabled_routing]"),
                          ("gpt-6.3-astra:high", "external:high"),

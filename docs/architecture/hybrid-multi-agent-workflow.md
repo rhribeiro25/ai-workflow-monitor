@@ -646,7 +646,7 @@ Use Git worktrees and follow TDD.
 Maintain backward compatibility.
 ```
 
-A trigram ID is a complete `AWM-NNN` task-card identifier. Lists contain one to three comma-separated IDs; duplicate, unknown, blocked, or non-READY cards are rejected.
+A trigram ID is a complete `AWM-NNN` task-card identifier. Lists contain one to three comma-separated IDs. Reject unknown or duplicate IDs. If a completed decision or refinement continues into implementation, use [same-card promotion](../kanban/README.md#continuing-a-task-into-implementation) after resolving scope. Resume existing work on its current card and branch. Only READY, unblocked cards may start a new worktree.
 
 Required behavior:
 
@@ -1104,7 +1104,7 @@ Numeric service objectives are decided after baseline measurements rather than i
 | DEC-008 | Implementation agents have full permission inside their assigned repository worktree, bounded by scope and human-approval controls. | Accepted |
 | DEC-009 | The repository-local version-controlled Kanban under `docs/kanban/` is the authoritative initial task-flow system; external systems may synchronize through adapters later. | Accepted |
 | DEC-011 | Refinement selects justified technologies, architecture, and patterns, then decomposes delivery into work items budgeted for at most 60 minutes of AI execution; the budget is a sizing guardrail, not a duration guarantee. | Accepted |
-| DEC-012 | Tasks use serialized repository-global sequential IDs beginning at `AWM-001`; product identifiers use the separate `EPIC-NNN` and `STORY-NNN` namespaces; retired IDs are never reused. | Accepted |
+| DEC-012 | Each outcome keeps its original ID through decision, refinement, implementation and acceptance. Only distinct tasks receive new sequential IDs. Retired IDs remain reserved. Product identifiers use the separate `EPIC-NNN` and `STORY-NNN` namespaces. | Accepted |
 | DEC-013 | Human questions are recorded on the affected card and asked immediately in an active session; answers update authoritative docs and the decision log before the branch resumes. | Accepted |
 | DEC-014 | Refinement consumes a story path and publishes the technical dossier plus task catalog under `docs/kanban/`; `docs/refinement/` is not used. Implementation accepts comma-separated `AWM-NNN` trigram IDs and changes the project. | Accepted |
 | DEC-015 | Implementation uses one `task/AWM-NNN` branch and sibling worktree per READY/unblocked card, with serialized deterministic allocation and a hard maximum of three active implementation worktrees. | Accepted |

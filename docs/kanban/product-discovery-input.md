@@ -629,20 +629,30 @@ That catalog contains decision tasks, deterministic engineering-foundation tasks
 
 ## 26. Separately authorized project access policy
 
-On 2026-12-28 the user approved [AWM-047](tasks/AWM-047.md) as a standalone Kotlin policy and tests under [AWM-001](../architecture/decisions/AWM-001-access-model.md), with no new dependencies. This narrow approval leaves the portfolio and STORY-001 implementation gates above unchanged.
+On 2026-12-28 the user approved [AWM-001](tasks/AWM-001.md) as a standalone Kotlin policy and tests under [the approved access model](../architecture/decisions/AWM-001-access-model.md), with no new dependencies. This narrow approval leaves the portfolio and STORY-001 implementation gates above unchanged.
 
 The Access Governance domain owns the rule. A trusted caller supplies the authenticated principal, target project, requested operation and current grant for each decision. Never derive authority from a submitted event. Check identity, project and revocation before any protected lookup or delivery. A denial returns only false. A producer submitting to its granted project may proceed to separate payload validation. A submission to another project must stop before touching either timeline.
 
 Use immutable Kotlin values and a stateless, exhaustive permission matrix. One grant comparison per call needs no I/O, cache, shared state or asynchronous runtime. Role checks scattered across adapters would risk different behavior for replay and live delivery. Keep one domain policy without a strategy hierarchy or new port until there is an actual integration boundary.
 
-The caller must supply fresh grant state even for an open subscription. Previously authorized decisions confer no continuing rights. Credential issuance, revocation storage, transport enforcement, audit emission and termination of subscriptions require adapters in later work. No HTTP, data, migration or dependency changes are authorized. The policy can be removed independently before wiring. See the [work item](product-discovery-input-tasks.md#awm-047--project-access-policy) for scope and checks.
+The caller must supply fresh grant state even for an open subscription. Previously authorized decisions confer no continuing rights. Credential issuance, revocation storage, transport enforcement, audit emission and termination of subscriptions require adapters in later work. No HTTP, data, migration or dependency changes are authorized. The policy can be removed independently before wiring. See the [work item](product-discovery-input-tasks.md#awm-001--project-access-policy) for scope and checks.
 
 ## 27. Separately authorized retention policy
 
-On 2026-12-28 the user approved [AWM-048](tasks/AWM-048.md) as a standalone implementation of [AWM-002](../architecture/decisions/AWM-002-retention.md) with Kotlin tests and no new dependencies. The approval includes UTC elapsed time and expiry at the exact limit. It leaves storage, live purges, export generation, backup handling and scheduling outside this task.
+On 2026-12-28 the user approved [AWM-002](tasks/AWM-002.md) as a standalone implementation of [the retention decision](../architecture/decisions/AWM-002-retention.md) with Kotlin tests and no new dependencies. The approval includes UTC elapsed time and expiry at the exact limit. It leaves storage, live purges, export generation, backup handling and scheduling outside this task.
 
 The Access Governance domain evaluates one record at a time. Use the existing JDK 25 `Instant` and `Duration` types with an explicit observation time. An elapsed day is 24 hours. Count from the original terminal outcome, audit action or enqueue time. Retries must preserve that instant. An active execution has no terminal instant. Deletion overrides visibility and spool eligibility immediately and leaves the separate audit clock intact.
 
 For each history action the trusted caller supplies current owner authorization for the operation and exact project and execution. Missing permission, a mismatched scope or a different operation denies the action. Early deletion requires confirmation of that same scope. Export requires successful sanitization of the requested history. Authorization, confirmation and sanitization outcomes must come from trusted application checks, never producer fields. This policy neither looks up grants nor handles raw payloads.
 
-Use one stateless domain policy with immutable inputs. Shared cutoff logic avoids drift between reads and exports. Per-record decisions use constant space and require no clock service, framework, persistence port or strategy hierarchy. The standalone rule can be removed before wiring without changing stored data. The [work item](product-discovery-input-tasks.md#awm-048--retention-and-history-actions) specifies boundary tests and delivery gates.
+Use one stateless domain policy with immutable inputs. Shared cutoff logic avoids drift between reads and exports. Per-record decisions use constant space and require no clock service, framework, persistence port or strategy hierarchy. The standalone rule can be removed before wiring without changing stored data. The [work item](product-discovery-input-tasks.md#awm-002--retention-and-history-actions) specifies boundary tests and delivery gates.
+
+## 28. Separately authorized reference workload
+
+On 2026-12-28 the user approved [AWM-003](tasks/AWM-003.md) as a test-only Kotlin generator, fault scenarios and acceptance checks for [the approved workload](../architecture/decisions/AWM-003-reference-workload.md). This approval covers no new dependencies, production contracts, application changes or infrastructure.
+
+Generate a reproducible manifest using integer millisecond offsets and deterministic identities. Stream the 100,000 seed events, retain only the live manifest and execution references, and serialize synthetic JSON only on demand. The existing Jackson dependency provides UTF-8 byte measurement. The fixture envelope is private to tests until intake has a published schema. Use synthetic values throughout and keep bodies out of reports.
+
+Separate the schedule and expected identities from observed admissions, client visibility and retrieved evidence. Evaluate one trial at a time with fixed denominators. A controlled clock tests replay boundaries without waiting. Independent fault trials prevent retries, downtime and recovery from skewing continuous latency. No sleeps, database, network client or production port is required. A future adapter must provide observations from the running system before any performance claim.
+
+The [work item](product-discovery-input-tasks.md#awm-003--executable-reference-workload) owns only this removable test fixture. It can coexist with the two standalone policy branches without importing them.
