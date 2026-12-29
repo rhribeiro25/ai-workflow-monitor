@@ -471,6 +471,12 @@ def validate_definition(data: dict[str, Any], repo_root: Path) -> list[str]:
         "serialized_allocation": True,
         "clean_base_worktree_required": True,
         "exclusive_lease": True,
+        "release_on_finish": True,
+        "release_command": (
+            "python3 .ai-workflow/scripts/worktree.py release "
+            "<task-id> --revision <full-commit> --now <iso-8601-utc>"
+        ),
+        "cleanup": "clean-checkout-only-retain-branch-and-evidence",
     }
     for key, expected in expected_worktree_values.items():
         if worktree.get(key) != expected:

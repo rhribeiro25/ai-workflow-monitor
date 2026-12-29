@@ -38,6 +38,7 @@ When documentation conflicts, stop and surface the conflict rather than inventin
 - Keep generated documentation under the structure defined in `docs/README.md`.
 - Write every file under `docs/` in English and run `python3 .ai-workflow/scripts/validate_docs.py`; non-English documentation blocks completion.
 - Validate workflow configuration with `python3 .ai-workflow/scripts/validate_workflow.py`.
+- At the end of each implementation run, follow the configured worktree release policy. Use `worktree.py release` from the main checkout with the verified full task revision. Preserve branches, reports, blockers and local files. Never force cleanup.
 - Validate worktree isolation with `python3 .ai-workflow/scripts/worktree.py validate`.
 - Run workflow validator tests with `python3 -m unittest discover -s .ai-workflow/tests -p 'test_*.py'`.
 

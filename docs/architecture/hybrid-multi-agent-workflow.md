@@ -751,7 +751,7 @@ execution:
 - Failure cancels only dependent work, not unrelated work.
 - The orchestrator uses leases or equivalent ownership controls to prevent two agents from mutating one worktree.
 - Integration conflict resolution is a separate owned work item with fresh validation.
-- Worktrees are removed only after integration or explicit abandonment according to a recoverable cleanup policy.
+- On completion or explicit cancellation, the manager releases the clean task checkout using [the configured procedure](../kanban/README.md#releasing-a-worktree). The branch, commits, reports and outstanding checks survive cleanup. An active execution keeps its slot.
 - An execution is escalated after its tenth automated correction attempt; an eleventh attempt requires explicit human approval.
 
 ## 14. Quality gates

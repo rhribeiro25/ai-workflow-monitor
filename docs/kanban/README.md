@@ -106,6 +106,19 @@ python3 .ai-workflow/scripts/worktree.py status
 python3 .ai-workflow/scripts/worktree.py validate
 ```
 
+## Releasing a worktree
+
+At the end of an execution the manager runs the configured release from the main checkout. A completed or explicitly cancelled task releases its slot automatically as part of this workflow. Finish all writers, commit the intended changes on the task branch and verify the full task revision against the handoff. Save the evidence on the original card and under its report directory. Preserve generated build reports locally before cleanup.
+
+```bash
+python3 .ai-workflow/scripts/worktree.py release "AWM-NNN" --revision "<verified full commit>" --now "<ISO-8601 UTC>"
+python3 .ai-workflow/scripts/worktree.py validate
+python3 .ai-workflow/scripts/kanban.py validate
+python3 .ai-workflow/scripts/worktree.py status
+```
+
+The command checks the assigned branch, path, revision and card under the allocation lock. It refuses unintended changes, untracked files and ignored files. Move only known generated artifacts to safe local storage before release. Leave unknown files in place and report the blocker. Never use forced removal. Save the resulting card and board together. Cleanup only frees the checkout. The task branch, implementation, review history and reports remain available.
+
 ## Stored methodology data
 
 Each card retains state, blocker, owner, priority, class of service, dependencies, AI budget, worktree/branch assignment, timestamps, transition history, open questions, decisions, updated-document references, and Definition of Done status. These records support flow analysis without persisting prompts, secrets, or raw tool output.
