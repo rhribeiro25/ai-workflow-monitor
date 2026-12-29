@@ -1,6 +1,6 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-29T16:15:15Z`
+Generated at: `2026-12-29T16:16:28Z`
 
 ## BACKLOG — 42
 
@@ -52,7 +52,7 @@ Generated at: `2026-12-29T16:15:15Z`
 - [AWM-004](tasks/AWM-004.md) — Sanitize file update metadata
 - [AWM-011](tasks/AWM-011.md) — Configure the 95% Kotlin coverage gate
 - [AWM-012](tasks/AWM-012.md) — Spike Detekt compatibility on Kotlin 2.4.21/JDK 25
-- [AWM-014](tasks/AWM-014.md) — Configure dependency vulnerability scanning
+- [AWM-014](tasks/AWM-014.md) — Configure dependency vulnerability scanning — **BLOCKED**
 
 ## IN_PROGRESS — WIP 0/3
 
