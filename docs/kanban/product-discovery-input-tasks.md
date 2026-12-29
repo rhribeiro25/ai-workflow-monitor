@@ -319,7 +319,7 @@ Completion requires RED, GREEN and refactor evidence, passing applicable gates i
 | Type and owner | IMPLEMENTATION · kotlin_developer · 60 minutes |
 | Traceability | PD-02, PD-03, PD-04, PD-07, OQ-07, STORY-004, AC-005, BR-001 through BR-006, BR-017, BR-018, SM-02 and SM-04 |
 | Prerequisites | Approved access, retention and reference workload decisions. Independent of other implementation branches. |
-| Isolation | Prioritized ahead of AWM-004. Use `task/AWM-006` in `../ai-workflow-monitor-awm-006`. |
+| Isolation | Paused for AWM-008. Branch `task/AWM-006` retained at `f5be24b`. |
 | Ownership | `query/domain/ReconnectRecoveryPolicy.kt` and `query/domain/ReconnectRecoveryPolicyTest.kt` in the Kotlin main and test roots. |
 | Constraints | Existing Kotlin, JDK time types and Kotlin/JUnit tests. No new dependency, storage, transport or provider adapter. |
 
