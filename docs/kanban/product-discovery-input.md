@@ -563,7 +563,7 @@ Technologies are selected for the accepted local-first Codex MVP, JDK 25 compati
 | Persistence | PostgreSQL with R2DBC | Durable uniqueness, transactions, JSONB for bounded extensions, and established local tooling | In-memory/file-only storage cannot satisfy concurrent idempotency and historical recovery |
 | Migrations | Flyway through JDBC | Already present; deterministic, versioned schema migration | Runtime JDBC persistence is rejected because R2DBC remains the selected runtime adapter |
 | Serialization | Jackson Kotlin module | Already present and restricted to adapter DTOs | Domain objects will not carry Jackson annotations |
-| API description | OpenAPI 3 with springdoc | Already present for documentation; authoritative contract remains source-controlled under `docs/contracts/` | Controller-generated API as the source of truth is rejected because the workflow is contract-first |
+| API description | OpenAPI 3 with Springdoc WebFlux API 3.2.1 | REMEDIATE-014 temporarily removes Swagger UI pending a patched bundle. Preserve `/v3/api-docs` and the authoritative contract under `docs/contracts/` | Controller-generated API as the source of truth is rejected because the workflow is contract-first |
 | Provider event envelope | CloudEvents-compatible JSON DTO without an SDK initially | Preserves a published language without adding an unnecessary runtime dependency | A CloudEvents SDK may be reconsidered only if manual conformance becomes costly |
 | First provider adapter | Codex lifecycle hooks plus bounded JSONL spool | Accepted DEC-007; free, local-first, structured, and decoupled from transcript internals | Direct transcript/history parsing is excluded because its format is not a stable contract |
 

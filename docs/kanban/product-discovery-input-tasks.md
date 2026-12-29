@@ -491,6 +491,8 @@ This changes eligibility to start gate setup only. All mandatory gates, includin
 - **Dependencies / parallelization:** Verified AWM-008 test baseline. Coordinate security plugin changes with other build work. See [foundation gate prerequisites](#foundation-gate-prerequisites).
 - **Owner / scope:** Security and build engineer. CORRECTION-014 authorizes a repository-local Gitleaks gate, tests, sanitized evidence and investigation of the eight blocking CVE IDs. No global installation or hooks. Dependency changes and exceptions require separate approval.
 - **Technology and architecture constraints:** OWASP Dependency-Check `13.1.0`; secrets are not committed; network/cache failure is BLOCKED.
+- **REMEDIATE-014 (2026-12-29):** Replace Springdoc WebFlux UI with the API-only starter at 3.2.1. Retain the OpenAPI document. Defer the interactive UI until a patched version is verified. Record four expiring exceptions only for the [verified matches](../reports/AWM-014/remediation-20261229T204909Z/applicability.md). Limit the two Detekt exceptions to the verified Kotlin 2.5.0 artifacts on JDK 25. All exceptions expire at 2027-01-28T00:00:00Z.
+- **Required negative controls:** Keep CVE-2022-3171, CVE-2020-9493 and CVE-2022-23307 blocking until patched. Do not waive the build failure. Verify the approved selectors, expiry and reports.
 - **Design patterns:** none.
 - **RED validation:** The initial dependency task was absent. For the correction, verify the missing secret report and use a disposable synthetic secret as a negative control.
 - **Commands:** `./gradlew dependencyCheckAnalyze`; verify both reports and run `./gradlew secretScan` independently.
