@@ -260,7 +260,7 @@ Completion requires RED, GREEN and refactor evidence, passing applicable gates i
 | Type and owner | IMPLEMENTATION · kotlin_developer · 60 minutes |
 | Traceability | PD-02, PD-03, PD-05, OQ-05, BR-005, BR-006, BR-017, BR-018, AC-012, STORY-009 |
 | Prerequisites | Approved access, retention and history decisions. Synthetic trusted inputs allow testing independently of the unmerged policy branches. |
-| Isolation | The owner prioritized AWM-005 ahead of AWM-004. Use `task/AWM-005` in `../ai-workflow-monitor-awm-005`. |
+| Isolation | Paused for AWM-006. Branch `task/AWM-005` retained at `bfdde83`. |
 | Ownership | `query/domain/HistoryQueryPolicy.kt` and `query/domain/HistoryQueryPolicyTest.kt` under the existing Kotlin main and test package roots. |
 | Constraints | Pure Kotlin and JDK time types. No new dependencies, database, HTTP, UI, provider DTOs or build changes. |
 
@@ -309,7 +309,49 @@ Completion requires RED, GREEN and refactor evidence, passing applicable gates i
 - **AI budget:** 30 minutes.
 - **Risks / assumptions / approval:** query cost depends on AWM-003; Product Owner approval required.
 
-### AWM-006 — Select reconnect recovery behavior
+### AWM-006 — Recover missed events
+
+[Card](tasks/AWM-006.md) · [Dossier §31](product-discovery-input.md#31-standalone-reconnect-recovery) · [Approved examples](../architecture/decisions/AWM-006-reconnect-recovery.md#acceptance-examples-for-ac-005)
+
+| Field | Value |
+|---|---|
+| Outcome | A reconnecting subscriber recovers eligible events once in stream order, with an explicit fallback or gap when necessary. |
+| Type and owner | IMPLEMENTATION · kotlin_developer · 60 minutes |
+| Traceability | PD-02, PD-03, PD-04, PD-07, OQ-07, STORY-004, AC-005, BR-001 through BR-006, BR-017, BR-018, SM-02 and SM-04 |
+| Prerequisites | Approved access, retention and reference workload decisions. Independent of other implementation branches. |
+| Isolation | Prioritized ahead of AWM-004. Use `task/AWM-006` in `../ai-workflow-monitor-awm-006`. |
+| Ownership | `query/domain/ReconnectRecoveryPolicy.kt` and `query/domain/ReconnectRecoveryPolicyTest.kt` in the Kotlin main and test roots. |
+| Constraints | Existing Kotlin, JDK time types and Kotlin/JUnit tests. No new dependency, storage, transport or provider adapter. |
+
+Start RED with a checkpoint at 40 exactly 15 minutes old and a high-water mark of 42. Assert replay starts at the applied position without advancing it. Add each subsequent case test-first. Refactor transition and validation logic under the focused suite.
+
+| Scenario | Expected observation |
+|---|---|
+| Window | Replay at 899,999 and 900,000 milliseconds. Use bounded history at 900,001 milliseconds, two days, a missing checkpoint or overflow. |
+| Continuity | Repeat 41 after interruption, then apply 42 in acceptance order. An unexplained missing 41 prevents progress. A failed application retries from verified progress. |
+| Overlap | Suppress scoped duplicates across batches, including live overlap. Fetch 43 beyond the original boundary only on a subsequent pass. Never renew a stale position on idle. |
+| History | Reconcile active and retained records. Preserve an anonymous gap for unavailable history, deletion or exact 30-day expiry. Show recovery until caught up. |
+| Authorization | Invalid, mismatched and revoked access, including mid-replay, stop disclosure. Recheck fresh grants before delivery. |
+| Reference interruption | Recover all 100 synthetic missed identities once for subscriber five across three streams. Other subscribers retain independent progress. |
+
+Planned commands in the isolated checkout follow.
+
+```bash
+./gradlew test --tests '*ReconnectRecoveryPolicyTest.replaysAtExactlyFifteenMinutes'
+./gradlew test --tests '*ReconnectRecoveryPolicyTest'
+./gradlew assemble
+./gradlew test
+./gradlew check
+./gradlew archTest
+./gradlew koverVerify
+./gradlew detekt
+./gradlew dependencyCheckAnalyze
+git diff --check
+```
+
+Completion requires RED, GREEN and refactor evidence, passing mandatory checks including architecture and 95% line coverage, independent quality, architecture and security reviews, and Product Owner acceptance. The application context and tooling tracked by AWM-008 and AWM-010 through AWM-014 may block validation.
+
+#### Completed decision — Select reconnect recovery behavior
 
 [AWM-006 · OQ-07 · Reconnect recovery](../architecture/decisions/AWM-006-reconnect-recovery.md) was approved on 2026-12-28.
 

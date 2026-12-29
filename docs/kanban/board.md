@@ -1,10 +1,11 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-29T10:45:22Z`
+Generated at: `2026-12-29T10:49:52Z`
 
-## BACKLOG — 40
+## BACKLOG — 41
 
 - [AWM-003](tasks/AWM-003.md) — Generate and score the synthetic monitoring workload and fault trials — **BLOCKED**
+- [AWM-005](tasks/AWM-005.md) — Filter and page historical executions — **BLOCKED**
 - [AWM-007](tasks/AWM-007.md) — Decide monitoring-delivery health visibility
 - [AWM-009](tasks/AWM-009.md) — Add PostgreSQL integration-test source set
 - [AWM-010](tasks/AWM-010.md) — Add executable hexagonal ArchUnit gate
@@ -45,20 +46,20 @@ Generated at: `2026-12-29T10:45:22Z`
 - [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
 - [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
 
-## READY — 2
+## READY — 3
 
 - [AWM-004](tasks/AWM-004.md) — Sanitize file update metadata
+- [AWM-006](tasks/AWM-006.md) — Recover missed events
 - [AWM-008](tasks/AWM-008.md) — Make the application context test database-independent
 
 ## IN_PROGRESS — WIP 0/3
 
 _No tasks._
 
-## VALIDATION — WIP 3/3
+## VALIDATION — WIP 2/3
 
 - [AWM-001](tasks/AWM-001.md) — Enforce project access for local owners and write-only producers — **BLOCKED**
 - [AWM-002](tasks/AWM-002.md) — Apply retention windows and scoped history deletion and export rules — **BLOCKED**
-- [AWM-005](tasks/AWM-005.md) — Filter and page historical executions — **BLOCKED**
 
 ## REVIEW — WIP 0/3
 
@@ -68,9 +69,9 @@ _No tasks._
 
 _No tasks._
 
-## DONE — 1
+## DONE — 0
 
-- [AWM-006](tasks/AWM-006.md) — Select reconnect recovery behavior
+_No tasks._
 
 ## CANCELLED — 0
 
