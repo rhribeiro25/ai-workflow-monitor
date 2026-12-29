@@ -1,4 +1,5 @@
 plugins {
+	id("org.owasp.dependencycheck") version "13.1.0"
 	kotlin("jvm") version "2.4.21"
 	kotlin("plugin.spring") version "2.4.21"
 	id("org.springframework.boot") version "4.2.1"
@@ -7,6 +8,12 @@ plugins {
 
 group = "br.com.rhribeiro"
 version = "0.0.1-SNAPSHOT"
+
+dependencyCheck {
+	failBuildOnCVSS = 7.0f
+	failOnError = true
+	formats = listOf("JSON", "HTML")
+}
 
 java {
 	toolchain {
