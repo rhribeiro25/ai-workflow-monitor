@@ -656,3 +656,15 @@ Generate a reproducible manifest using integer millisecond offsets and determini
 Separate the schedule and expected identities from observed admissions, client visibility and retrieved evidence. Evaluate one trial at a time with fixed denominators. A controlled clock tests replay boundaries without waiting. Independent fault trials prevent retries, downtime and recovery from skewing continuous latency. No sleeps, database, network client or production port is required. A future adapter must provide observations from the running system before any performance claim.
 
 The [work item](product-discovery-input-tasks.md#awm-003--executable-reference-workload) owns only this removable test fixture. It can coexist with the two standalone policy branches without importing them.
+
+## 29. Separately authorized metadata sanitizer
+
+On 2026-12-29 the user approved [AWM-004](tasks/AWM-004.md) for a standalone Kotlin sanitizer and synthetic tests under [PD-06 and OQ-06](../architecture/decisions/AWM-004-sensitive-data.md). The user chose to queue this work and keep all three current worktrees. No new dependency, live integration or wider story approval is included.
+
+Event Intake owns the rule. For one synthetic file update, a trusted caller supplies the current authorized scope and permitted opaque references separately from the untrusted metadata. Recheck that scope on every invocation, including replay. An event cannot authorize itself. Treat missing or revoked access and a project mismatch alike. Return only a fixed denial code in each case.
+
+Build a fresh immutable result from validated fields. Compare bounded identifiers to trusted references and validate time, operation, status and any count. Derive a fixed summary from approved labels. Preserve zero and distinguish it from an absent count. Ignore unknown extensions without traversing or retaining them. Omit an unsafe optional field. An unsafe required field, ambiguous input or sanitizer failure must yield a fixed rejection with no partial result, original value or exception text. A rejected record cannot proceed to export.
+
+Use a stateless, synchronous function in the Event Intake domain. Kotlin and JDK value types suffice for this bounded projection. Copying an input map and removing known secret keys would retain new extensions. One policy needs no Strategy hierarchy, infrastructure port or asynchronous runtime. A test double supplies trusted context and simulated decoder failures. Future adapters own authentication, byte decoding, duplicate detection before key collapse, size and depth limits, audit emission and delivery. Keep Jackson, Spring, Codex types and I/O outside the domain.
+
+The [work item and fixture checks](product-discovery-input-tasks.md#awm-004--sanitize-file-update-metadata) cover the in-memory result only. Reverting the isolated policy and tests has no persistence or protocol impact. Live output checks and performance measurements remain unverified until integration.

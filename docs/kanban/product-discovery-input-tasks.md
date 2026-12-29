@@ -191,7 +191,49 @@ Completion requires RED, GREEN and refactor evidence, applicable mandatory gates
 - **AI budget:** 45 minutes.
 - **Risks / assumptions / approval:** requires baseline assumptions because production measurements do not exist; Product Owner approval required.
 
-### AWM-004 — Define the sensitive-data policy and fixture suite
+### AWM-004 — Sanitize file update metadata
+
+[Current card](tasks/AWM-004.md) · [Dossier §29](product-discovery-input.md#29-separately-authorized-metadata-sanitizer) · [Fixture catalog](../architecture/decisions/AWM-004-sensitive-data.md#synthetic-fixture-catalog)
+
+| Field | Value |
+|---|---|
+| Outcome | An authorized caller receives only validated file update metadata or a fixed, safe rejection. |
+| Type and owner | IMPLEMENTATION · kotlin_developer · 60 minutes |
+| Traceability | PD-06, OQ-06, BR-014 through BR-017, AC-006, AC-011, SM-06 and NFR-06 |
+| Dependencies | Approved policy and standalone scope. Use synthetic scope inputs independently of the unmerged access policy. |
+| Isolation | Reserve `task/AWM-004` and `../ai-workflow-monitor-awm-004` through the allocator only when capacity permits. Other worktrees remain untouched. |
+| Ownership | `intake/domain/MetadataSanitizer.kt` and `intake/domain/MetadataSanitizerTest.kt` in the existing Kotlin main and test source sets. |
+| Constraints | Kotlin, JDK 25 and existing JUnit support. No new dependencies, build changes, raw provider DTOs, live integrations or data changes. |
+
+Start RED with a valid synthetic file update carrying an unknown extension and an unsafe optional field. Assert exact equality with the expected safe record, including the zero count. Confirm the failure before implementing the allow-list. Add rejection and safe-control tests before each behavior. Refactor validation and summary construction with the full fixture suite green.
+
+| Cases | Required observations |
+|---|---|
+| F01, F09 | Preserve authorized references, actor, time, operation and status. Check the fixed summary, zero versus absent count and a valid identifier containing KEY. |
+| F02–F05 | Discard unknown and excluded content even in nested inputs. Omit unsafe optional values while retaining the safe result. |
+| F06, F07 | Reject unsafe required identifiers, duplicate identity signals, invalid decoding and injected failures with fixed reasons. No partial result or reflected exception. |
+| F08 | A mismatched project and revoked replay both yield the same denial with no event. |
+| F10 | Revalidate replay input, omit an optional signed link and withhold the result on failed export sanitization. |
+
+Assert exact field sets and record counts as well as zero synthetic marker occurrences in returned values, rendered results and rejection details. Simulate decoder and authorization outcomes in memory. Raw parsing, live sinks, audit, replay transport and export generation are outside this task. A passing unit suite cannot establish end-to-end SM-06 compliance.
+
+Planned commands for the dedicated worktree follow.
+
+```bash
+./gradlew test --tests '*MetadataSanitizerTest'
+./gradlew assemble
+./gradlew test
+./gradlew check
+./gradlew archTest
+./gradlew koverVerify
+./gradlew detekt
+./gradlew dependencyCheckAnalyze
+git diff --check
+```
+
+Completion requires RED, GREEN and refactor evidence, passing applicable gates including domain isolation and 95% line coverage, independent quality, architecture and security reviews, and Product Owner acceptance. The application context and planned checks tracked by AWM-008 and AWM-010 through AWM-014 may block validation. Record failures without weakening the policy or checks.
+
+#### Completed decision — Define the sensitive-data policy and fixture suite
 
 [AWM-004 · OQ-06 · Sensitive data and fixtures](../architecture/decisions/AWM-004-sensitive-data.md) was approved on 2026-12-28.
 
