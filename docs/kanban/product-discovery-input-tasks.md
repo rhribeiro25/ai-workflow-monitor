@@ -250,7 +250,49 @@ Completion requires RED, GREEN and refactor evidence, passing applicable gates i
 - **AI budget:** 60 minutes.
 - **Risks / assumptions / approval:** fixture content must never contain real secrets; Security approval required.
 
-### AWM-005 — Select mandatory historical filters
+### AWM-005 — Filter and page historical executions
+
+[Current card](tasks/AWM-005.md) · [Dossier §30](product-discovery-input.md#30-standalone-historical-execution-queries) · [Approved examples](../architecture/decisions/AWM-005-historical-filters.md#acceptance-examples-for-ac-012)
+
+| Field | Value |
+|---|---|
+| Outcome | An authorized owner can filter completed attempts and page through a stable result without exposing deleted, expired or unauthorized history. |
+| Type and owner | IMPLEMENTATION · kotlin_developer · 60 minutes |
+| Traceability | PD-02, PD-03, PD-05, OQ-05, BR-005, BR-006, BR-017, BR-018, AC-012, STORY-009 |
+| Prerequisites | Approved access, retention and history decisions. Synthetic trusted inputs allow testing independently of the unmerged policy branches. |
+| Isolation | Queue behind AWM-004. Allocate `task/AWM-005` in `../ai-workflow-monitor-awm-005` only when capacity permits. |
+| Ownership | `query/domain/HistoryQueryPolicy.kt` and `query/domain/HistoryQueryPolicyTest.kt` under the existing Kotlin main and test package roots. |
+| Constraints | Pure Kotlin and JDK time types. No new dependencies, database, HTTP, UI, provider DTOs or build changes. |
+
+Start RED with `matchesCombinedFiltersOnce` using the approved E01–E04 fixture. Assert that A, T1, FAILED, file update and HIGH return exactly E01 despite two HIGH findings. Verify the expected failure, implement the smallest matching rule and add each subsequent case test-first. Refactor eligibility checks, ordering and snapshot traversal with the suite green.
+
+| Scenario | Expected result |
+|---|---|
+| Exact and combined filters | Direct execution E02 returns only E02. Verify each of the seven filters, OR within a selection and AND across filters. Missing severity never satisfies HIGH. Separate attempts cannot supply each other's matches. |
+| Empty and cleared selections | A with SUCCEEDED and HIGH yields a valid empty result retaining selections. Clearing filters within A returns E03, E01, E02. Unauthorized E04 contributes no row or metadata. |
+| Time and ties | With a one-row test cap, UTC [12:00, 12:05) returns E01 then E02. E03 is excluded. Test open bounds, equal and reversed intervals, tied completions and distinct retries. |
+| Snapshot stability | Insert a matching 12:03 completion after page one. It appears only on refresh. Pages never exceed the supplied cap or repeat a returned identity. |
+| Live eligibility | Delete E02 or reach its exact retention cutoff between pages. Skip it and preserve remaining eligible rows. Revoke project access and return a generic denial without names, counts or continuation. |
+| Continuation isolation | Unknown, expired or mismatched caller, scope, query or ordering requires restart when access is otherwise valid. A continuation grants no authority. |
+
+Planned commands for the dedicated worktree follow.
+
+```bash
+./gradlew test --tests '*HistoryQueryPolicyTest.matchesCombinedFiltersOnce'
+./gradlew test --tests '*HistoryQueryPolicyTest'
+./gradlew assemble
+./gradlew test
+./gradlew check
+./gradlew archTest
+./gradlew koverVerify
+./gradlew detekt
+./gradlew dependencyCheckAnalyze
+git diff --check
+```
+
+Completion requires RED, GREEN and refactor evidence, passing applicable gates including domain isolation and 95% line coverage, independent quality, architecture and security reviews, and Product Owner acceptance. The application context and planned checks tracked by AWM-008 and AWM-010 through AWM-014 may block validation. Unit results cannot establish production performance or end-to-end AC-012.
+
+#### Completed decision — Select mandatory historical filters
 
 [AWM-005 · OQ-05 · Historical filters](../architecture/decisions/AWM-005-historical-filters.md) was approved on 2026-12-28.
 

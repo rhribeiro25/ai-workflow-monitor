@@ -1,6 +1,6 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-29T10:23:47Z`
+Generated at: `2026-12-29T10:30:51Z`
 
 ## BACKLOG — 39
 
@@ -44,9 +44,10 @@ Generated at: `2026-12-29T10:23:47Z`
 - [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
 - [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
 
-## READY — 2
+## READY — 3
 
 - [AWM-004](tasks/AWM-004.md) — Sanitize file update metadata
+- [AWM-005](tasks/AWM-005.md) — Filter and page historical executions
 - [AWM-008](tasks/AWM-008.md) — Make the application context test database-independent
 
 ## IN_PROGRESS — WIP 0/3
@@ -67,9 +68,8 @@ _No tasks._
 
 _No tasks._
 
-## DONE — 2
+## DONE — 1
 
-- [AWM-005](tasks/AWM-005.md) — Select mandatory historical filters
 - [AWM-006](tasks/AWM-006.md) — Select reconnect recovery behavior
 
 ## CANCELLED — 0
