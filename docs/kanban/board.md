@@ -1,6 +1,6 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-29T16:16:40Z`
+Generated at: `2026-12-29T16:17:22Z`
 
 ## BACKLOG — 42
 
@@ -50,7 +50,7 @@ Generated at: `2026-12-29T16:16:40Z`
 ## READY — 2
 
 - [AWM-004](tasks/AWM-004.md) — Sanitize file update metadata
-- [AWM-014](tasks/AWM-014.md) — Configure dependency vulnerability scanning — **BLOCKED**
+- [AWM-014](tasks/AWM-014.md) — Configure dependency vulnerability scanning
 
 ## IN_PROGRESS — WIP 2/3
 

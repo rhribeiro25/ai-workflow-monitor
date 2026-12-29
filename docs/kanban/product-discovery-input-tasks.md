@@ -486,7 +486,7 @@ This changes eligibility to start gate setup only. All mandatory gates, includin
 
 ### AWM-014 — Configure dependency vulnerability scanning
 
-- **Outcome:** `dependencyCheckAnalyze` creates a machine-readable report and enforces the approved severity threshold.
+- **Outcome:** `dependencyCheckAnalyze` reports all findings in machine-readable form and fails for any dependency vulnerability with CVSS ≥ 7.0 (CVSS-014, approved 2026-12-29).
 - **Traceability:** workflow security gate; AC-011.
 - **Dependencies / parallelization:** Verified AWM-008 test baseline. Coordinate security plugin changes with other build work. See [foundation gate prerequisites](#foundation-gate-prerequisites).
 - **Owner / scope:** security/build engineer; Gradle security plugin configuration and documented cache/API behavior.
@@ -494,7 +494,7 @@ This changes eligibility to start gate setup only. All mandatory gates, includin
 - **Design patterns:** none.
 - **RED validation:** current task is absent.
 - **Commands:** `./gradlew dependencyCheckAnalyze`; verify the configured report path.
-- **Acceptance criteria:** report is generated, threshold behavior is tested, suppressions require justification/expiry, and tool outage is distinguishable from a clean scan.
+- **Acceptance criteria:** verify a report is generated, 6.9 stays below the threshold and 7.0 fails. Suppressions require justification and expiry. Treat an unavailable feed or scanner as BLOCKED.
 - **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
 - **AI budget:** 45 minutes.
 - **Risks / assumptions / approval:** vulnerability feeds may require network or API configuration; policy exception requires Security approval.
