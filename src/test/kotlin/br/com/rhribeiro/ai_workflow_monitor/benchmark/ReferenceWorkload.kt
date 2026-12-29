@@ -113,7 +113,7 @@ internal class ReferenceWorkload(val number: Int, val scenario: Scenario = Scena
         }
     }
 
-    private val taskIds = listOf("AWM-047", "AWM-048", "AWM-049")
+    private val taskIds = listOf("AWM-001", "AWM-002", "AWM-003")
     private val live = listOf("A", "A", "B").mapIndexed { index, project ->
         identity(project, "$trialId-live-$index", index)
     }

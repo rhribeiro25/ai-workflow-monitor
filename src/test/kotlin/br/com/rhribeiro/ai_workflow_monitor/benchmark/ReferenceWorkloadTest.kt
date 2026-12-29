@@ -42,7 +42,7 @@ class ReferenceWorkloadTest {
             val events = ReferenceWorkload(number).events
             val runs = events.groupBy { it.identity }
             assertEquals(listOf("A", "A", "B"), runs.keys.map { it.projectId })
-            assertEquals(3, runs.keys.map { it.taskId }.distinct().size)
+            assertEquals(listOf("AWM-001", "AWM-002", "AWM-003"), runs.keys.map { it.taskId })
             assertEquals(3, runs.keys.map { it.worktreeId }.distinct().size)
             assertEquals(3, runs.keys.map { it.branch }.distinct().size)
             assertEquals(3, runs.keys.map { it.agentRunId }.distinct().size)
