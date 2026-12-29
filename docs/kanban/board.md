@@ -1,8 +1,8 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-29T16:35:16Z`
+Generated at: `2026-12-29T20:35:26Z`
 
-## BACKLOG — 44
+## BACKLOG — 45
 
 - [AWM-001](tasks/AWM-001.md) — Enforce project access for local owners and write-only producers — **BLOCKED**
 - [AWM-002](tasks/AWM-002.md) — Apply retention windows and scoped history deletion and export rules — **BLOCKED**
@@ -15,6 +15,7 @@ Generated at: `2026-12-29T16:35:16Z`
 - [AWM-010](tasks/AWM-010.md) — Add executable hexagonal ArchUnit gate
 - [AWM-011](tasks/AWM-011.md) — Configure the 95% Kotlin coverage gate — **BLOCKED**
 - [AWM-012](tasks/AWM-012.md) — Spike Detekt compatibility on Kotlin 2.4.21/JDK 25 — **BLOCKED**
+- [AWM-013](tasks/AWM-013.md) — Configure the selected Detekt gate — **BLOCKED**
 - [AWM-014](tasks/AWM-014.md) — Configure dependency vulnerability scanning — **BLOCKED**
 - [AWM-015](tasks/AWM-015.md) — Configure OpenAPI syntax validation
 - [AWM-016](tasks/AWM-016.md) — Add Flyway migration verification
@@ -53,9 +54,9 @@ Generated at: `2026-12-29T16:35:16Z`
 
 - [AWM-004](tasks/AWM-004.md) — Sanitize file update metadata
 
-## IN_PROGRESS — WIP 1/3
+## IN_PROGRESS — WIP 0/3
 
-- [AWM-013](tasks/AWM-013.md) — Configure the selected Detekt gate
+_No tasks._
 
 ## VALIDATION — WIP 0/3
 
