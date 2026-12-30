@@ -102,7 +102,9 @@ class ReconnectRecoveryPolicyTest {
 
     private fun assertDenied(access: RecoveryScope?, checkpoint: RecoveryCheckpoint?) {
         for (overflowed in listOf(false, true)) {
-            val result = ReconnectRecoveryPolicy.resume(access, checkpoint, now, highWater = 42L, overflowed = overflowed)
+            val result = ReconnectRecoveryPolicy.resume(
+                access, checkpoint, now, highWater = 42L, overflowed = overflowed,
+            )
             assertEquals(RecoveryResult.Denied, result, "overflowed=$overflowed")
         }
     }
@@ -212,7 +214,9 @@ class ReconnectRecoveryPolicyTest {
     @Test
     fun reauthorizesBeforeEachDeliveryAndRejectsMismatchedStreams() {
         val other = scope.copy(streamId = "other")
-        val wrong = policy.applyPage(start(), { scope }, listOf(event(41, stream = other)), now, 1, { false }, visible::add)
+        val wrong = policy.applyPage(
+            start(), { scope }, listOf(event(41, stream = other)), now, 1, { false }, visible::add,
+        )
         assertEquals(RecoveryResult.Denied, wrong)
         assertTrue(visible.isEmpty())
         val revoked = policy.applyPage(

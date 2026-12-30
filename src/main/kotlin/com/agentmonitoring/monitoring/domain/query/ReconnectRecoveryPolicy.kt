@@ -77,11 +77,23 @@ object ReconnectRecoveryPolicy {
     ): RecoveryResult {
         if (access == null || !access.isValid() || highWater < 0) return RecoveryResult.Denied
         val saved = checkpoint as? Applied
-        if (checkpoint != null && saved == null) return RecoveryResult.Denied
-        if (saved != null && (saved.scope != access || saved.recordedAt > now || saved.position > highWater)) {
-            return RecoveryResult.Denied
+        return when {
+            checkpoint != null && saved == null -> RecoveryResult.Denied
+            saved != null && !saved.canResume(access, now, highWater) -> RecoveryResult.Denied
+            else -> startProgress(access, saved, now, highWater, overflowed)
         }
+    }
 
+    private fun Applied.canResume(access: RecoveryScope, now: Instant, highWater: Long): Boolean =
+        scope == access && recordedAt <= now && position <= highWater
+
+    private fun startProgress(
+        access: RecoveryScope,
+        saved: Applied?,
+        now: Instant,
+        highWater: Long,
+        overflowed: Boolean,
+    ): RecoveryResult.Progress {
         val incomplete = saved?.historyIncomplete ?: false
         if (saved == null || overflowed || Duration.between(saved.recordedAt, now) > replayWindow) {
             val fresh = if (highWater == 0L) Applied(access, 0, now, incomplete) else null
@@ -113,37 +125,69 @@ object ReconnectRecoveryPolicy {
     ): RecoveryResult {
         if (currentScope() != progress.scope) return RecoveryResult.Denied
         require(limit > 0)
-        if (progress.caughtUp) return progress
+        return if (progress.caughtUp) {
+            progress
+        } else {
+            val pending = indexPage(progress, records, limit)
+            val boundary = progress.position + minOf(progress.highWater - progress.position, limit.toLong())
+            pending?.let { scanPage(progress, it, boundary, now, currentScope, alreadyApplied, apply) }
+                ?: RecoveryResult.Denied
+        }
+    }
 
-        val pending = indexPage(progress, records, limit) ?: return RecoveryResult.Denied
-        val count = minOf(progress.highWater - progress.position, limit.toLong())
-        val boundary = progress.position + count
+    private enum class SlotResult { APPLIED, GAP, RETRY, DENIED }
+
+    private fun scanPage(
+        progress: RecoveryResult.Progress,
+        pending: Map<Long, RecoveryRecord?>,
+        boundary: Long,
+        now: Instant,
+        currentScope: () -> RecoveryScope?,
+        alreadyApplied: (ScopedEventId) -> Boolean,
+        apply: (ScopedEventId) -> Boolean,
+    ): RecoveryResult {
         var position = progress.position
         var incomplete = progress.historyIncomplete
         val seen = mutableSetOf<ScopedEventId>()
 
         while (position < boundary) {
-            if (currentScope() != progress.scope) return RecoveryResult.Denied
-            when (val record = pending[position + 1]) {
-                null -> break
-                is RecoveryRecord.Unavailable -> incomplete = true
-                is RecoveryRecord.Event -> {
-                    if (record.eventId.isBlank()) break
-                    if (record.expiredAt(now)) {
-                        incomplete = true
-                    } else {
-                        val id = ScopedEventId(progress.scope, record.eventId)
-                        if (seen.add(id) && !alreadyApplied(id)) {
-                            if (currentScope() != progress.scope) return RecoveryResult.Denied
-                            if (!apply(id)) break
-                        }
+            val result = if (currentScope() != progress.scope) {
+                SlotResult.DENIED
+            } else {
+                inspectSlot(pending[position + 1], now) { event ->
+                    val id = ScopedEventId(progress.scope, event.eventId)
+                    when {
+                        !seen.add(id) || alreadyApplied(id) -> SlotResult.APPLIED
+                        currentScope() != progress.scope -> SlotResult.DENIED
+                        apply(id) -> SlotResult.APPLIED
+                        else -> SlotResult.RETRY
                     }
                 }
             }
+            if (result == SlotResult.DENIED) return RecoveryResult.Denied
+            if (result == SlotResult.RETRY) break
+            if (result == SlotResult.GAP) incomplete = true
             position++
         }
-        if (currentScope() != progress.scope) return RecoveryResult.Denied
-        return progress.advance(position, now, incomplete, retry = position < boundary)
+        return if (currentScope() != progress.scope) {
+            RecoveryResult.Denied
+        } else {
+            progress.advance(position, now, incomplete, retry = position < boundary)
+        }
+    }
+
+    private fun inspectSlot(
+        record: RecoveryRecord?,
+        now: Instant,
+        deliver: (RecoveryRecord.Event) -> SlotResult,
+    ): SlotResult = when (record) {
+        null -> SlotResult.RETRY
+        is RecoveryRecord.Unavailable -> SlotResult.GAP
+        is RecoveryRecord.Event -> when {
+            record.eventId.isBlank() -> SlotResult.RETRY
+            record.expiredAt(now) -> SlotResult.GAP
+            else -> deliver(record)
+        }
     }
 
     private fun RecoveryRecord.Event.expiredAt(now: Instant): Boolean =

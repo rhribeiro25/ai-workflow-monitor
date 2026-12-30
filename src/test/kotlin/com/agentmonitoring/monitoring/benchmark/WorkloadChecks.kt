@@ -34,73 +34,98 @@ internal data class TrialReport(
 }
 
 internal fun ReferenceWorkload.score(actual: Observations): TrialReport {
-    val failures = mutableSetOf<String>()
     val expected = events.associateBy { it.id }
-    val missing = expected.keys - actual.admitted.keys
-    val mismatched = mutableSetOf<String>()
+    val plan = submissions()
+    val measurements = DeliveryMeasurements(subscribers)
+    val failures = measurements.failures
     if (expected.size != 7_200 || expected.keys != actual.admitted.keys) failures += "Admission"
     if (actual.rejectedIds.isNotEmpty()) failures += "Rejected submission"
+
     val evidenceMismatches = (actual.completed.keys + completions.keys)
         .filterTo(mutableSetOf()) { actual.completed[it] != completions[it] }
     if (evidenceMismatches.isNotEmpty() || completions.size != 1_003) failures += "SM-05"
 
-    fun correlate(event: FixtureEvent, observed: Identity) {
-        if (event.identity != observed) mismatched += event.id
-        if (event.identity.projectId != observed.projectId ||
-            event.identity.workflowExecutionId != observed.workflowExecutionId
-        ) failures += "BR-006"
+    plan.filterNot { it.retry }.forEach { send ->
+        actual.admitted[send.event.id]?.let { measurements.recordAdmission(send.event, it, send.atMs) }
     }
-
-    val plan = submissions()
-    for (send in plan) {
-        if (send.retry) continue
-        val admission = actual.admitted[send.event.id] ?: continue
-        correlate(send.event, admission.identity)
-        if (admission.acceptedMs < send.atMs) failures += "Invalid acceptance time"
+    actual.visible.forEach { update ->
+        measurements.recordVisibility(update, expected[update.id], actual.admitted[update.id])
     }
-    val seen = subscribers.associateWith { mutableSetOf<String>() }
-    val latency = subscribers.associateWith { mutableMapOf<Long, Int>() }
-    for (update in actual.visible) {
-        val event = expected[update.id]
-        val admission = actual.admitted[update.id]
-        if (event == null || admission == null || update.subscriber !in subscribers) {
-            failures += "Unexpected delivery"
-            continue
-        }
-        correlate(event, update.identity)
-        if (!seen.getValue(update.subscriber).add(update.id)) {
-            failures += "SM-02"
-            continue
-        }
-        val elapsed = update.visibleMs - admission.acceptedMs
-        if (elapsed < 0) failures += "Invalid visibility time"
-        latency.getValue(update.subscriber).merge(elapsed, 1, Int::plus)
+    val timely = measurements.latency.mapValues { (_, histogram) ->
+        histogram.filterKeys { it in 0L..2_000L }.values.sum()
     }
-    val timely = latency.mapValues { (_, histogram) -> histogram.filterKeys { it in 0L..2_000L }.values.sum() }
-    val missingVisible = seen.mapValues { (subscriber, ids) ->
-        val required = if (subscriber == 5 && recovery == Recovery.DENIED) {
-            events.filter { it.offsetMs < 120_000L }.mapTo(mutableSetOf()) { it.id }
-        } else expected.keys
-        required - ids
+    val missingVisible = measurements.seen.mapValues { (subscriber, ids) ->
+        requiredIds(subscriber, expected.keys) - ids
     }
-    if (scenario == Scenario.CONTINUOUS && timely.values.any { it < 6_840 }) failures += "SM-01"
-    if (mismatched.size > 72) failures += "SM-03"
-    if (scenario != Scenario.CONTINUOUS && missingVisible.values.any { it.isNotEmpty() }) failures += "Missing activity"
-    if (actual.recovery != recovery || !validRecovery(actual)) failures += "SM-04"
-    if (scenario == Scenario.RETRY && !validProjections(actual)) failures += "BR-004"
-    if (scenario == Scenario.PRODUCER_OUTAGE && !peersContinued(actual)) failures += "Stalled producer"
+    failures += scenarioFailures(actual, timely, missingVisible, measurements.mismatched.size)
     return TrialReport(
         trialId = trialId,
         timely = timely,
-        latencyHistogramMs = latency,
+        latencyHistogramMs = measurements.latency,
         missingVisible = missingVisible,
-        mismatched = mismatched,
-        missingAdmissions = missing,
+        mismatched = measurements.mismatched,
+        missingAdmissions = expected.keys - actual.admitted.keys,
         retries = plan.count { it.retry },
         evidenceMismatches = evidenceMismatches,
         failures = failures,
         rejectedIds = actual.rejectedIds,
     )
+}
+
+private class DeliveryMeasurements(subscribers: Iterable<Int>) {
+    val failures = mutableSetOf<String>()
+    val mismatched = mutableSetOf<String>()
+    val seen = subscribers.associateWith { mutableSetOf<String>() }
+    val latency = subscribers.associateWith { mutableMapOf<Long, Int>() }
+
+    fun recordAdmission(event: FixtureEvent, admission: Admission, sentAt: Long) {
+        correlate(event, admission.identity)
+        if (admission.acceptedMs < sentAt) failures += "Invalid acceptance time"
+    }
+
+    fun recordVisibility(update: Visibility, event: FixtureEvent?, admission: Admission?) {
+        val delivered = seen[update.subscriber]
+        if (event == null || admission == null || delivered == null) {
+            failures += "Unexpected delivery"
+            return
+        }
+        correlate(event, update.identity)
+        if (delivered.add(update.id)) {
+            val elapsed = update.visibleMs - admission.acceptedMs
+            if (elapsed < 0) failures += "Invalid visibility time"
+            latency.getValue(update.subscriber).merge(elapsed, 1, Int::plus)
+        } else {
+            failures += "SM-02"
+        }
+    }
+
+    private fun correlate(event: FixtureEvent, observed: Identity) {
+        if (event.identity != observed) mismatched += event.id
+        if (event.identity.projectId != observed.projectId ||
+            event.identity.workflowExecutionId != observed.workflowExecutionId
+        ) failures += "BR-006"
+    }
+}
+
+private fun ReferenceWorkload.requiredIds(subscriber: Int, expectedIds: Set<String>): Set<String> =
+    if (subscriber == 5 && recovery == Recovery.DENIED) {
+        events.filter { it.offsetMs < 120_000L }.mapTo(mutableSetOf()) { it.id }
+    } else {
+        expectedIds
+    }
+
+private fun ReferenceWorkload.scenarioFailures(
+    actual: Observations,
+    timely: Map<Int, Int>,
+    missingVisible: Map<Int, Set<String>>,
+    mismatches: Int,
+): Set<String> = buildSet {
+    if (scenario == Scenario.CONTINUOUS && timely.values.any { it < 6_840 }) add("SM-01")
+    if (mismatches > 72) add("SM-03")
+    if (scenario != Scenario.CONTINUOUS && missingVisible.values.any { it.isNotEmpty() }) add("Missing activity")
+    if (actual.recovery != recovery || !validRecovery(actual)) add("SM-04")
+    if (scenario == Scenario.RETRY && !validProjections(actual)) add("BR-004")
+    if (scenario == Scenario.PRODUCER_OUTAGE && !peersContinued(actual)) add("Stalled producer")
 }
 
 private fun ReferenceWorkload.validProjections(actual: Observations): Boolean =
@@ -117,14 +142,14 @@ private fun ReferenceWorkload.peersContinued(actual: Observations): Boolean =
 private fun ReferenceWorkload.validRecovery(actual: Observations): Boolean {
     if (recovery == null) return true
     val continuing = mutableSetOf<Int>()
-    for (update in actual.visible) {
+    val valid = actual.visible.all { update ->
         if (update.subscriber in continuousSubscribers) {
             if (update.visibleMs in interruption) continuing += update.subscriber
-        } else if (update.visibleMs in interruption ||
-            (recovery == Recovery.DENIED && update.visibleMs >= interruption.first)
-        ) {
-            return false
+            true
+        } else {
+            update.visibleMs !in interruption &&
+                (recovery != Recovery.DENIED || update.visibleMs < interruption.first)
         }
     }
-    return continuing.containsAll(continuousSubscribers.toList())
+    return valid && continuing.containsAll(continuousSubscribers.toList())
 }

@@ -22,11 +22,8 @@ object RetentionPolicy {
     private val auditLifetime = Duration.ofDays(90)
     private val spoolLifetime = Duration.ofHours(24)
 
-    fun retainsHistory(history: ExecutionHistory, now: Instant): Boolean {
-        if (history.deleted) return false
-        val completedAt = history.completedAt ?: return true
-        return withinLifetime(completedAt, now, historyLifetime)
-    }
+    fun retainsHistory(history: ExecutionHistory, now: Instant): Boolean =
+        !history.deleted && (history.completedAt?.let { withinLifetime(it, now, historyLifetime) } ?: true)
 
     fun retainsAudit(actionAt: Instant, now: Instant): Boolean =
         withinLifetime(actionAt, now, auditLifetime)
