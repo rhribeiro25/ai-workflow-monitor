@@ -1,0 +1,29 @@
+// Run explicitly with --init-script to test the pinned plugin offline.
+// Use its own classes and decision logic without updating the live vulnerability database.
+gradle.projectsEvaluated {
+    def task = gradle.rootProject.tasks.getByName('dependencyCheckAnalyze')
+    assert task.failBuildOnCVSS.get() == 7.0f
+    assert task.failOnError.get()
+    assert 'JSON' in task.formats.get()
+
+    def load = { name -> task.class.classLoader.loadClass("org.owasp.dependencycheck.$name") }
+    def settings = load('utils.Settings').newInstance()
+    def mode = load('Engine$Mode').EVIDENCE_COLLECTION
+    def engine = load('Engine').newInstance(mode, settings)
+    try {
+        [6.9d: false, 7.0d: true, 9.8d: true].each { score, expectedFailure ->
+            def dependency = load('dependency.Dependency').newInstance()
+            def finding = load('dependency.Vulnerability').newInstance()
+            finding.name = 'synthetic'
+            def metric = finding.class.getMethod('getCvssV3').returnType
+            def data = metric.getMethod('getCvssData').returnType
+            def rating = data.newInstance(null, null, score, null)
+            finding.cvssV3 = metric.newInstance('synthetic', null, rating)
+            dependency.addVulnerability(finding)
+            engine.setDependencies([dependency])
+            assert task.checkForFailure(engine).failed == expectedFailure
+        }
+    } finally {
+        engine.close()
+    }
+}

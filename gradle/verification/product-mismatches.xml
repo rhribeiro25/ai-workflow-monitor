@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress until="2027-01-28Z">
+        <notes>AWM-014 owner approval. Spring Boot DevTools 4.2.1 is not an affected Spring Tools editor extension.</notes>
+        <sha1>8631c327dc160d55a8051a45fd318011be48b3c8</sha1>
+        <cve>CVE-2022-31691</cve>
+    </suppress>
+    <suppress until="2027-01-28Z">
+        <notes>AWM-014 owner approval. kotlin-build-tools-cri-impl 2.4.0 does not contain the affected KAPT cache code.</notes>
+        <sha1>7fdfe4b4de70b7e6d81c054572e862121aa1603a</sha1>
+        <cve>CVE-2026-53914</cve>
+    </suppress>
+    <suppress until="2027-01-28Z">
+        <notes>AWM-014 owner approval. kotlin-build-tools-impl 2.4.0 does not contain the affected KAPT cache code.</notes>
+        <sha1>3dde5b4075cd7963afd0b0b2835627f40abc1149</sha1>
+        <cve>CVE-2026-53914</cve>
+    </suppress>
+    <suppress until="2027-01-28Z">
+        <notes>AWM-014 owner approval. kotlin-compiler-runner 2.4.0 does not contain the affected KAPT cache code.</notes>
+        <sha1>d2b2336d493d2d3a8047c826cb27606f67029da8</sha1>
+        <cve>CVE-2026-53914</cve>
+    </suppress>
+</suppressions>
