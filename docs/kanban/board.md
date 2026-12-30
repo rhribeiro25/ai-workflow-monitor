@@ -1,12 +1,13 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-30T10:49:33Z`
+Generated at: `2026-12-30T10:55:58Z`
 
-## BACKLOG — 45
+## BACKLOG — 46
 
 - [AWM-001](tasks/AWM-001.md) — Enforce project access for local owners and write-only producers — **BLOCKED**
 - [AWM-002](tasks/AWM-002.md) — Apply retention windows and scoped history deletion and export rules — **BLOCKED**
 - [AWM-003](tasks/AWM-003.md) — Generate and score the synthetic monitoring workload and fault trials — **BLOCKED**
+- [AWM-004](tasks/AWM-004.md) — Sanitize file update metadata — **BLOCKED**
 - [AWM-005](tasks/AWM-005.md) — Filter and page historical executions — **BLOCKED**
 - [AWM-006](tasks/AWM-006.md) — Recover missed events — **BLOCKED**
 - [AWM-007](tasks/AWM-007.md) — Decide monitoring-delivery health visibility
@@ -54,9 +55,9 @@ Generated at: `2026-12-30T10:49:33Z`
 
 _No tasks._
 
-## IN_PROGRESS — WIP 1/3
+## IN_PROGRESS — WIP 0/3
 
-- [AWM-004](tasks/AWM-004.md) — Sanitize file update metadata
+_No tasks._
 
 ## VALIDATION — WIP 0/3
 
