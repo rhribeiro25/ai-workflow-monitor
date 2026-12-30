@@ -1,0 +1,64 @@
+{
+  "standalone": {
+    "reportDate": "2026-12-29T20:58:20.776035973Z",
+    "sha256": "c888a6aa06ae678d496e9ef12ca636d9eba374023029af5d70e3560ce04b14ac",
+    "dependencies": 160,
+    "blockingIds": [],
+    "suppressedIds": [
+      "CVE-2022-31691",
+      "CVE-2026-53914"
+    ],
+    "secretScan": {
+      "scanner": "gitleaks",
+      "version": "8.30.1",
+      "status": "PASSED",
+      "files": 260,
+      "findings": 0
+    }
+  },
+  "guarded": {
+    "reportDate": "2026-12-29T20:57:30.725502501Z",
+    "sha256": "d5c7f1926d904da866d611b862db7493933725623f5ad37dfda78c28505c33a1",
+    "dependencies": 231,
+    "blockingIds": [
+      "CVE-2020-9493",
+      "CVE-2022-23307",
+      "CVE-2022-3171"
+    ],
+    "suppressedIds": [
+      "CVE-2022-31691",
+      "CVE-2023-26464",
+      "CVE-2024-7254",
+      "CVE-2026-53914"
+    ],
+    "secretScan": {
+      "scanner": "gitleaks",
+      "version": "8.30.1",
+      "status": "PASSED",
+      "files": 172,
+      "findings": 0
+    }
+  },
+  "expired": {
+    "reportDate": "2026-12-29T20:56:51.707632470Z",
+    "sha256": "f23f744863c26f258dd8c6f543d6533c86eccea07319fdf47489b3d4a8021875",
+    "dependencies": 231,
+    "blockingIds": [
+      "CVE-2020-9493",
+      "CVE-2022-23307",
+      "CVE-2022-31691",
+      "CVE-2022-3171",
+      "CVE-2023-26464",
+      "CVE-2024-7254",
+      "CVE-2026-53914"
+    ],
+    "suppressedIds": [],
+    "secretScan": {
+      "scanner": "gitleaks",
+      "version": "8.30.1",
+      "status": "PASSED",
+      "files": 172,
+      "findings": 0
+    }
+  }
+}
