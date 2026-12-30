@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <!-- The inner POM hash alone would also match unrelated archives. -->
+    <suppress until="2027-01-28Z">
+        <notes>AWM-014 owner approval. Kotlin 2.5.0 includes KT-80597, fixed in Kotlin 2.3.</notes>
+        <filePath regex="true" caseSensitive="true">^.*/org\.jetbrains\.kotlin/kotlin-analysis-api-implementation/2\.5\.0/133fab3c167445f9a7d7fe89f9bd88c8d941c10c/kotlin-analysis-api-implementation-2\.5\.0\.jar/META-INF/maven/com\.google\.protobuf/protobuf-java/pom\.xml$</filePath>
+        <cve>CVE-2024-7254</cve>
+    </suppress>
+    <suppress until="2027-01-28Z">
+        <notes>AWM-014 owner approval. The affected pre-Java-7 runtime condition is absent on JDK 25.</notes>
+        <filePath regex="true" caseSensitive="true">^.*/org\.jetbrains\.kotlin/kotlin-analysis-api-intellij-implementation-components/2\.5\.0/be084b092494ee6a2034c544b64ab0191546c37f/kotlin-analysis-api-intellij-implementation-components-2\.5\.0\.jar/META-INF/maven/log4j/log4j/pom\.xml$</filePath>
+        <cve>CVE-2023-26464</cve>
+    </suppress>
+</suppressions>

@@ -388,9 +388,9 @@ Completion requires RED, GREEN and refactor evidence, passing mandatory checks i
 
 ### Foundation gate prerequisites
 
-The owner approved POLICY-008 on 2026-12-29. [AWM-008 test evidence](../reports/AWM-008/context-20261229T152218Z/gate-result.md) verifies the isolated test commit `d3a9e21f07ed1925368114cd4f614dd8e6de1f8b`. Only AWM-011 through AWM-014 may use this passing context baseline before AWM-008 acceptance. AWM-013 also requires the version and compatibility evidence from AWM-012. All other dependencies are unchanged.
+The owner approved POLICY-008 on 2026-12-29. [AWM-008 test evidence](../reports/AWM-008/context-20261229T152218Z/gate-result.md) verifies the isolated test commit `d3a9e21f07ed1925368114cd4f614dd8e6de1f8b`. This approval covers AWM-011 through AWM-014. On 2026-12-30 the owner accepted the AWM-008 context fix for AWM-010 under POLICY-010. Under POLICY-009 on 2026-12-30 the owner also approved this same baseline for AWM-009. The outstanding automated checks on AWM-008 remain open. AWM-013 also requires the version and compatibility evidence from AWM-012. All other dependencies are unchanged.
 
-For these four tasks, allocate the normal isolated checkout from main. If the context fix is absent, apply only the verified test commit there with `git cherry-pick -x d3a9e21f07ed1925368114cd4f614dd8e6de1f8b`. If equivalent changes are already present, verify them directly. Resolve any conflicts before proceeding. Run `./gradlew test --tests '*AiWorkflowMonitorApplicationTests'` and `./gradlew check` to confirm the baseline. Coordinate shared Gradle files and keep each gate's own RED test and evidence.
+For AWM-009 through AWM-014, allocate the normal isolated checkout from main. If the context fix is absent, apply only the verified test commit there with `git cherry-pick -x d3a9e21f07ed1925368114cd4f614dd8e6de1f8b`. If equivalent changes are already present, verify them directly. Resolve any conflicts before proceeding. Run `./gradlew test --tests '*AiWorkflowMonitorApplicationTests'` and `./gradlew check` to confirm the baseline. Coordinate shared Gradle files and keep each gate's own RED test and evidence.
 
 This changes eligibility to start gate setup only. All mandatory gates, including 95% line coverage, static analysis and dependency scanning, independent reviews and Product Owner acceptance still apply. Revalidate on the combined candidate before closing any affected task.
 
@@ -413,9 +413,9 @@ This changes eligibility to start gate setup only. All mandatory gates, includin
 
 - **Outcome:** `integrationTest` executes a minimal PostgreSQL Testcontainers/R2DBC connectivity test independently from unit tests.
 - **Traceability:** refinement Section 15; workflow integration gate.
-- **Dependencies / parallelization:** AWM-008; parallel with AWM-010, AWM-011, AWM-012, AWM-014, and AWM-015 after AWM-008.
+- **Dependencies / parallelization:** Use the [owner-accepted AWM-008 test commit](#foundation-gate-prerequisites) under POLICY-009. Coordinate shared Gradle files with the other foundation gates.
 - **Owner / scope:** integration-test engineer; Gradle test configuration and integration-test sources.
-- **Technology and architecture constraints:** Spring Boot Test, WebTestClient where needed, Testcontainers PostgreSQL managed by the Spring Boot dependency set.
+- **Technology and architecture constraints:** Spring Boot Test, WebTestClient where needed, Testcontainers PostgreSQL managed by the Spring Boot dependency set. POLICY-009 authorizes the integration-only module, disposable containers and the existing Docker group for the test process.
 - **Design patterns:** none; infrastructure test harness.
 - **RED test:** `./gradlew integrationTest` initially fails because the task/source set does not exist.
 - **Commands:** `./gradlew integrationTest`; `./gradlew test integrationTest`.
@@ -428,9 +428,9 @@ This changes eligibility to start gate setup only. All mandatory gates, includin
 
 - **Outcome:** `archTest` enforces initial domain framework isolation and package-cycle rules.
 - **Traceability:** refinement Sections 7 and 15; DEC-011.
-- **Dependencies / parallelization:** AWM-008; parallel with other foundation gates.
+- **Dependencies / parallelization:** Owner-accepted [AWM-008 context fix](#foundation-gate-prerequisites) under POLICY-010. Parallel with other foundation gates.
 - **Owner / scope:** architecture-test engineer; Gradle architecture test configuration and architecture-test sources.
-- **Technology and architecture constraints:** ArchUnit JUnit integration `1.5.1`; rules target real packages and production classes only.
+- **Technology and architecture constraints:** Use `com.tngtech.archunit:archunit-junit6:1.5.1` for the architecture test suite only (ARCHUNIT-010). Rules target real packages and production classes only.
 - **Design patterns:** none; executable architecture policy.
 - **RED test:** `./gradlew archTest` initially fails because the task/rules do not exist; a representative forbidden dependency must be caught during development.
 - **Commands:** `./gradlew archTest`; `./gradlew test archTest`.
@@ -489,12 +489,14 @@ This changes eligibility to start gate setup only. All mandatory gates, includin
 - **Outcome:** `dependencyCheckAnalyze` reports all findings in machine-readable form and fails for any dependency vulnerability with CVSS ≥ 7.0 (CVSS-014, approved 2026-12-29).
 - **Traceability:** workflow security gate; AC-011.
 - **Dependencies / parallelization:** Verified AWM-008 test baseline. Coordinate security plugin changes with other build work. See [foundation gate prerequisites](#foundation-gate-prerequisites).
-- **Owner / scope:** security/build engineer; Gradle security plugin configuration and documented cache/API behavior.
+- **Owner / scope:** Security and build engineer. CORRECTION-014 authorizes a repository-local Gitleaks gate, tests, sanitized evidence and investigation of the eight blocking CVE IDs. No global installation or hooks. Dependency changes and exceptions require separate approval.
 - **Technology and architecture constraints:** OWASP Dependency-Check `13.1.0`; secrets are not committed; network/cache failure is BLOCKED.
+- **REMEDIATE-014 (2026-12-29):** Replace Springdoc WebFlux UI with the API-only starter at 3.2.1. Retain the OpenAPI document. Defer the interactive UI until a patched version is verified. Record four expiring exceptions only for the [verified matches](../reports/AWM-014/remediation-20261229T204909Z/applicability.md). Limit the two Detekt exceptions to the verified Kotlin 2.5.0 artifacts on JDK 25. All exceptions expire at 2027-01-28T00:00:00Z.
+- **Required negative controls:** Keep CVE-2022-3171, CVE-2020-9493 and CVE-2022-23307 blocking until patched. Do not waive the build failure. Verify the approved selectors, expiry and reports.
 - **Design patterns:** none.
-- **RED validation:** current task is absent.
-- **Commands:** `./gradlew dependencyCheckAnalyze`; verify the configured report path.
-- **Acceptance criteria:** verify a report is generated, 6.9 stays below the threshold and 7.0 fails. Suppressions require justification and expiry. Treat an unavailable feed or scanner as BLOCKED.
+- **RED validation:** The initial dependency task was absent. For the correction, verify the missing secret report and use a disposable synthetic secret as a negative control.
+- **Commands:** `./gradlew dependencyCheckAnalyze`; verify both reports and run `./gradlew secretScan` independently.
+- **Acceptance criteria:** verify a report is generated, 6.9 stays below the threshold and 7.0 fails. Suppressions require justification and expiry. Treat an unavailable feed or scanner as BLOCKED. Pin and verify Gitleaks by checksum. Require a separate secret-scan report, fail on synthetic leaks and persist no matched content.
 - **Definition of Done:** acceptance criteria and listed commands pass; evidence and traceability are updated; no task-local blocker remains.
 - **AI budget:** 45 minutes.
 - **Risks / assumptions / approval:** vulnerability feeds may require network or API configuration; policy exception requires Security approval.

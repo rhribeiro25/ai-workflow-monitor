@@ -23,6 +23,10 @@
 hs_err_pid*
 replay_pid*
 
+# Local Gradle state and IntelliJ SDK settings
+/.gradle/
+/.idea/misc.xml
+
 # Kotlin Gradle plugin data, see https://kotlinlang.org/docs/whatsnew20.html#new-directory-for-kotlin-data-in-gradle-projects
 .kotlin/
 
@@ -30,3 +34,7 @@ replay_pid*
 __pycache__/
 *.py[cod]
 .ai-workflow/task-sequence.lock
+
+# Local security evidence. Commit only the sanitized workflow report.
+/build/reports/secret-scan/
+/build/reports/dependency-check/
