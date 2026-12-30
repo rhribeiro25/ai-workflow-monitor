@@ -40,6 +40,7 @@ dependencies {
 	testImplementation("org.springframework.boot:spring-boot-starter-flyway-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-webflux-test")
 	testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
+	testImplementation("com.tngtech.archunit:archunit-junit6:1.5.1")
 	testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test")
 	testCompileOnly("org.projectlombok:lombok")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -54,6 +55,53 @@ kotlin {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+}
+
+tasks.test {
+	useJUnitPlatform { excludeEngines("archunit") }
+}
+
+val archTest = tasks.register<Test>("archTest") {
+	group = "verification"
+	description = "Verify domain isolation and detect production package cycles."
+	testClassesDirs = sourceSets.test.get().output.classesDirs
+	classpath = sourceSets.test.get().runtimeClasspath
+	useJUnitPlatform { includeEngines("archunit") }
+	systemProperty("architecture.mainClasses", sourceSets.main.get().output.classesDirs.asPath)
+}
+
+tasks.check {
+	dependsOn(archTest)
+}
+
+val integration = sourceSets.create("integrationTest")
+configurations[integration.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
+configurations[integration.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
+
+dependencies {
+	add(integration.implementationConfigurationName, sourceSets.main.get().output)
+	add(integration.implementationConfigurationName, "org.testcontainers:testcontainers-postgresql")
+}
+
+tasks.register<Test>("integrationTest") {
+	group = "verification"
+	description = "Verify R2DBC connectivity against disposable PostgreSQL."
+	testClassesDirs = integration.output.classesDirs
+	classpath = integration.runtimeClasspath
+	shouldRunAfter(tasks.test)
+	// A cached pass cannot establish connectivity to a fresh container.
+	outputs.upToDateWhen { false }
+}
+
+// Kover is supplied by the coverage gate. Its default JVM scope treats custom test suites as production.
+pluginManager.withPlugin("org.jetbrains.kotlinx.kover") {
+	extensions.getByName("kover").withGroovyBuilder {
+		"currentProject" {
+			"sources" {
+				getProperty("excludedSourceSets").withGroovyBuilder { "add"(integration.name) }
+			}
+		}
+	}
 }
 
 kover {

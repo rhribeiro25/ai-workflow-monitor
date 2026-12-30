@@ -63,7 +63,7 @@ Current repository reality:
 
 - only the Spring Boot application shell exists;
 - no domain, application, adapter, migration, API contract, security configuration, or monitoring behavior exists;
-- the [AWM-008 candidate](product-discovery-input-tasks.md#foundation-gate-prerequisites) passes the full context test without a developer database and supplies the baseline for AWM-011 through AWM-014 while acceptance remains pending,
+- the [AWM-008 candidate](product-discovery-input-tasks.md#foundation-gate-prerequisites) passes the full context test without a developer database and supplies the owner-accepted context fix for AWM-009 and AWM-010 and the verified baseline for AWM-011 through AWM-014 while automated acceptance remains pending,
 - dedicated integration, architecture, coverage, static-analysis, security, contract, and migration gates are not yet configured.
 
 ## 4. Refinement boundary
@@ -563,7 +563,7 @@ Technologies are selected for the accepted local-first Codex MVP, JDK 25 compati
 | Persistence | PostgreSQL with R2DBC | Durable uniqueness, transactions, JSONB for bounded extensions, and established local tooling | In-memory/file-only storage cannot satisfy concurrent idempotency and historical recovery |
 | Migrations | Flyway through JDBC | Already present; deterministic, versioned schema migration | Runtime JDBC persistence is rejected because R2DBC remains the selected runtime adapter |
 | Serialization | Jackson Kotlin module | Already present and restricted to adapter DTOs | Domain objects will not carry Jackson annotations |
-| API description | OpenAPI 3 with springdoc | Already present for documentation; authoritative contract remains source-controlled under `docs/contracts/` | Controller-generated API as the source of truth is rejected because the workflow is contract-first |
+| API description | OpenAPI 3 with Springdoc WebFlux API 3.2.1 | REMEDIATE-014 temporarily removes Swagger UI pending a patched bundle. Preserve `/v3/api-docs` and the authoritative contract under `docs/contracts/` | Controller-generated API as the source of truth is rejected because the workflow is contract-first |
 | Provider event envelope | CloudEvents-compatible JSON DTO without an SDK initially | Preserves a published language without adding an unnecessary runtime dependency | A CloudEvents SDK may be reconsidered only if manual conformance becomes costly |
 | First provider adapter | Codex lifecycle hooks plus bounded JSONL spool | Accepted DEC-007; free, local-first, structured, and decoupled from transcript internals | Direct transcript/history parsing is excluded because its format is not a stable contract |
 
@@ -575,8 +575,9 @@ Technologies are selected for the accepted local-first Codex MVP, JDK 25 compati
 | Integration tests | Spring Boot Test, WebTestClient, and Testcontainers PostgreSQL | Versions managed by the Spring Boot dependency set; verify the resolved graph in the implementation task | Embedded substitutes are faster but do not prove PostgreSQL/R2DBC behavior |
 | Architecture tests | ArchUnit JUnit integration `1.5.1` | Current stable release verified from [ArchUnit releases](https://github.com/TNG/ArchUnit/releases) | Manual package review is not deterministic or regression-safe |
 | Kotlin coverage | Kover Gradle plugin `0.9.11` | Current plugin release verified on the [Gradle Plugin Portal](https://plugins.gradle.org/plugin/org.jetbrains.kotlinx.kover) | JaCoCo is mature, but Kover has first-class Kotlin reporting and verification |
-| Static analysis | Detekt, exact version blocked by compatibility spike | Detekt 2.x is aligned with modern Kotlin/JDK but the current release line is alpha; the spike must compare the latest compatible alpha with stable `1.23.8` using the [official compatibility guidance](https://detekt.dev/docs/next/introduction/migration/) | Pinning an untested alpha or an incompatible stable version is rejected |
-| Dependency scanning | OWASP Dependency-Check Gradle plugin `13.1.0` | Current plugin release verified on the [Gradle Plugin Portal](https://plugins.gradle.org/plugin/org.owasp.dependencycheck) | This covers known dependency vulnerabilities, not source-level SAST or secret scanning |
+| Static analysis | `dev.detekt` `2.0.0-alpha.8` recommended for AWM-013 | The [AWM-012 comparison](../reports/AWM-012/detekt-20261229T161647Z/compatibility.md) verified the default analysis task on Kotlin 2.4.21 and JDK 25. Stable 1.23.8 and alpha.7 failed compiler checks. | Resolve the two package naming findings and rerun on the combined build. No blanket baseline. |
+| Dependency scanning | OWASP Dependency-Check Gradle plugin `13.1.0` | Current plugin release verified on the [Gradle Plugin Portal](https://plugins.gradle.org/plugin/org.owasp.dependencycheck) | Require separate secret-scan evidence. Keep the inclusive CVSS 7.0 failure threshold. |
+| Secret scanning | [Gitleaks 8.30.1](../reports/AWM-014/security-20261229T204035Z/gate-result.md) on the AWM-014 candidate | A local checksum-verified scanner produces a separate count-only report as a Gradle finalizer | Scan tracked and non-ignored new worktree files. No raw matches or global hooks. |
 | OpenAPI validation | OpenAPI Generator Gradle plugin `7.28.0` validation task | Current plugin release verified on the [Gradle Plugin Portal](https://plugins.gradle.org/plugin/org.openapi.generator) | Code generation remains optional; generated server code must not define the domain architecture |
 | Migration verification | Flyway plus PostgreSQL Testcontainers | Uses the same database family as production intent | Syntax-only migration checks cannot prove actual PostgreSQL behavior |
 

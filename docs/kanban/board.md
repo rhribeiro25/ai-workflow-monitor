@@ -1,19 +1,22 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-29T16:16:28Z`
+Generated at: `2026-12-30T11:22:32Z`
 
-## BACKLOG — 42
+## BACKLOG — 45
 
 - [AWM-001](tasks/AWM-001.md) — Enforce project access for local owners and write-only producers — **BLOCKED**
 - [AWM-002](tasks/AWM-002.md) — Apply retention windows and scoped history deletion and export rules — **BLOCKED**
 - [AWM-003](tasks/AWM-003.md) — Generate and score the synthetic monitoring workload and fault trials — **BLOCKED**
+- [AWM-004](tasks/AWM-004.md) — Sanitize file update metadata — **BLOCKED**
 - [AWM-005](tasks/AWM-005.md) — Filter and page historical executions — **BLOCKED**
 - [AWM-006](tasks/AWM-006.md) — Recover missed events — **BLOCKED**
 - [AWM-007](tasks/AWM-007.md) — Decide monitoring-delivery health visibility
 - [AWM-008](tasks/AWM-008.md) — Make the application context test database-independent — **BLOCKED**
-- [AWM-009](tasks/AWM-009.md) — Add PostgreSQL integration-test source set
-- [AWM-010](tasks/AWM-010.md) — Add executable hexagonal ArchUnit gate
-- [AWM-013](tasks/AWM-013.md) — Configure the selected Detekt gate
+- [AWM-010](tasks/AWM-010.md) — Add executable hexagonal ArchUnit gate — **BLOCKED**
+- [AWM-011](tasks/AWM-011.md) — Configure the 95% Kotlin coverage gate — **BLOCKED**
+- [AWM-012](tasks/AWM-012.md) — Spike Detekt compatibility on Kotlin 2.4.21/JDK 25 — **BLOCKED**
+- [AWM-013](tasks/AWM-013.md) — Configure the selected Detekt gate — **BLOCKED**
+- [AWM-014](tasks/AWM-014.md) — Configure dependency vulnerability scanning — **BLOCKED**
 - [AWM-015](tasks/AWM-015.md) — Configure OpenAPI syntax validation
 - [AWM-016](tasks/AWM-016.md) — Add Flyway migration verification
 - [AWM-017](tasks/AWM-017.md) — Wire the complete deterministic `check` lifecycle
@@ -47,12 +50,9 @@ Generated at: `2026-12-29T16:16:28Z`
 - [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
 - [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
 
-## READY — 4
+## READY — 1
 
-- [AWM-004](tasks/AWM-004.md) — Sanitize file update metadata
-- [AWM-011](tasks/AWM-011.md) — Configure the 95% Kotlin coverage gate
-- [AWM-012](tasks/AWM-012.md) — Spike Detekt compatibility on Kotlin 2.4.21/JDK 25
-- [AWM-014](tasks/AWM-014.md) — Configure dependency vulnerability scanning — **BLOCKED**
+- [AWM-009](tasks/AWM-009.md) — Add PostgreSQL integration-test source set
 
 ## IN_PROGRESS — WIP 0/3
 
