@@ -71,21 +71,30 @@ object HistoryQueryPolicy {
         expiresAt: Instant,
         continuation: HistoryContinuation? = null,
     ): HistoryResult {
-        if (access == null || !access.permits(filter)) return HistoryResult.Denied
-        if (pageSize <= 0) return HistoryResult.InvalidPageSize
-        if (filter.from != null && filter.until != null && filter.from >= filter.until) {
-            return HistoryResult.InvalidRange
-        }
-
         val cursor = continuation as? Cursor
-        if (continuation != null && cursor == null) return HistoryResult.Restart
-        if (cursor != null) {
-            if (cursor.access.principalId != access.principalId) return HistoryResult.Restart
-            if (!access.projects.containsAll(cursor.scope)) return HistoryResult.Denied
-            if (cursor.access != access || cursor.filter != filter) return HistoryResult.Restart
+        return when {
+            access == null || !access.permits(filter) -> HistoryResult.Denied
+            pageSize <= 0 -> HistoryResult.InvalidPageSize
+            !filter.hasValidRange() -> HistoryResult.InvalidRange
+            continuation != null && cursor == null -> HistoryResult.Restart
+            else -> searchPage(access, attempts, filter, now, pageSize, expiresAt, cursor)
         }
+    }
+
+    private fun HistoryFilter.hasValidRange(): Boolean = from == null || until == null || from < until
+
+    private fun searchPage(
+        access: HistoryAccess,
+        attempts: Collection<HistoryAttempt>,
+        filter: HistoryFilter,
+        now: Instant,
+        pageSize: Int,
+        expiresAt: Instant,
+        cursor: Cursor?,
+    ): HistoryResult {
         val deadline = cursor?.expiresAt ?: expiresAt
-        if (now >= deadline) return HistoryResult.Restart
+        val rejection = cursor?.rejectionFor(access, filter) ?: HistoryResult.Restart.takeIf { now >= deadline }
+        if (rejection != null) return rejection
 
         val selected = cursor?.filter ?: filter.frozen()
         val scope = selected.projects.ifEmpty { access.projects }
@@ -98,6 +107,13 @@ object HistoryQueryPolicy {
             position = 0,
         )
         return current.page(available, pageSize)
+    }
+
+    private fun Cursor.rejectionFor(access: HistoryAccess, filter: HistoryFilter): HistoryResult? = when {
+        this.access.principalId != access.principalId -> HistoryResult.Restart
+        !access.projects.containsAll(scope) -> HistoryResult.Denied
+        this.access != access || this.filter != filter -> HistoryResult.Restart
+        else -> null
     }
 
     private fun HistoryAccess.permits(filter: HistoryFilter): Boolean =
@@ -121,14 +137,21 @@ object HistoryQueryPolicy {
             if (attempt.deleted) {
                 deleted.add(key)
                 rows.remove(key)
-                continue
+            } else if (key !in deleted) {
+                val row = attempt.matchingRow(filter, now)
+                if (row != null) rows[key] = row
             }
-            val completed = attempt.completedAt ?: continue
-            if (key in deleted || Duration.between(completed, now) >= retention) continue
-            if (!filter.matches(attempt, completed)) continue
-            rows[key] = HistoryRow(attempt.projectId, attempt.taskId, attempt.executionId, completed, attempt.status)
         }
         return rows
+    }
+
+    private fun HistoryAttempt.matchingRow(filter: HistoryFilter, now: Instant): HistoryRow? {
+        val completed = completedAt ?: return null
+        return if (Duration.between(completed, now) < retention && filter.matches(this, completed)) {
+            HistoryRow(projectId, taskId, executionId, completed, status)
+        } else {
+            null
+        }
     }
 
     /** Retain only the ordered keys, never a cached page of potentially revoked records. */

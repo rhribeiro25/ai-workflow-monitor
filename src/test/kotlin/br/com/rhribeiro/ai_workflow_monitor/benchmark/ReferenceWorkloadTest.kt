@@ -139,7 +139,8 @@ class ReferenceWorkloadTest {
             events.mapNotNull { event ->
                 val accepted = admissions.getValue(event.id).acceptedMs
                 val at = when {
-                    subscriber == 5 && recovery == Recovery.DENIED && event.offsetMs >= 120_000L -> return@mapNotNull null
+                    subscriber == 5 && recovery == Recovery.DENIED && event.offsetMs >= 120_000L ->
+                        return@mapNotNull null
                     subscriber == 5 && recovery != null && event.offsetMs in 120_000L until 130_000L -> 130_000L
                     else -> accepted + 50
                 }
@@ -205,8 +206,13 @@ class ReferenceWorkloadTest {
         assertTrue(withMismatches(72).passed)
         assertFalse(withMismatches(73).passed)
         val first = actual.visible.first()
-        for (wrong in listOf(first.identity.copy(projectId = "B"), first.identity.copy(workflowExecutionId = "other"))) {
-            assertFalse(trial.score(actual.copy(visible = listOf(first.copy(identity = wrong)) + actual.visible.drop(1))).passed)
+        val wrongIdentities = listOf(
+            first.identity.copy(projectId = "B"),
+            first.identity.copy(workflowExecutionId = "other"),
+        )
+        for (wrong in wrongIdentities) {
+            val visible = listOf(first.copy(identity = wrong)) + actual.visible.drop(1)
+            assertFalse(trial.score(actual.copy(visible = visible)).passed)
         }
     }
 
