@@ -50,13 +50,13 @@ Generated at: `2026-12-30T11:00:58Z`
 - [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
 - [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
 
-## READY — 1
-
-- [AWM-010](tasks/AWM-010.md) — Add executable hexagonal ArchUnit gate
-
-## IN_PROGRESS — WIP 0/3
+## READY — 0
 
 _No tasks._
+
+## IN_PROGRESS — WIP 1/3
+
+- [AWM-010](tasks/AWM-010.md) — Add executable hexagonal ArchUnit gate
 
 ## VALIDATION — WIP 0/3
 
