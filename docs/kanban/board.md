@@ -50,13 +50,13 @@ Generated at: `2026-12-30T11:22:32Z`
 - [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
 - [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
 
-## READY — 1
-
-- [AWM-009](tasks/AWM-009.md) — Add PostgreSQL integration-test source set
-
-## IN_PROGRESS — WIP 0/3
+## READY — 0
 
 _No tasks._
+
+## IN_PROGRESS — WIP 1/3
+
+- [AWM-009](tasks/AWM-009.md) — Add PostgreSQL integration-test source set
 
 ## VALIDATION — WIP 0/3
 
