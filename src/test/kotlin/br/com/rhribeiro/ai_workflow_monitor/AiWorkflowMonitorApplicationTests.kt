@@ -14,7 +14,7 @@ import org.springframework.web.reactive.DispatcherHandler
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-@SpringBootTest
+@SpringBootTest(useMainMethod = SpringBootTest.UseMainMethod.ALWAYS)
 @Import(AiWorkflowMonitorApplicationTests.OfflineConnectionFactory::class)
 class AiWorkflowMonitorApplicationTests {
 
