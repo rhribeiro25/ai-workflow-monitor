@@ -41,9 +41,7 @@ object ProjectAccessPolicy {
         action: ProjectAction,
         grant: ProjectGrant?,
     ): Boolean {
-        if (principal == null || grant == null || grant.revoked) return false
-        if (principal.value.isBlank() || project.value.isBlank()) return false
-        if (grant.principal != principal || grant.project != project) return false
+        if (principal == null || grant == null || !grant.matches(principal, project)) return false
 
         return when (action) {
             ProjectAction.SUBMIT_EVENT -> grant.role == ProjectRole.PRODUCER
@@ -58,4 +56,8 @@ object ProjectAccessPolicy {
             ProjectAction.READ_RAW_CONTENT, ProjectAction.ORCHESTRATE -> false
         }
     }
+
+    private fun ProjectGrant.matches(principal: PrincipalId, project: ProjectId): Boolean =
+        !revoked && this.principal == principal && this.project == project &&
+            principal.value.isNotBlank() && project.value.isNotBlank()
 }
