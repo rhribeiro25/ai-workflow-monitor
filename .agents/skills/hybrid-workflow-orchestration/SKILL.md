@@ -47,6 +47,7 @@ Use the trusted orchestration checkout for policy and scripts. Classify each eli
 - Keep the main context focused on requirements, decisions, dependencies, and final synthesis. Delegate only bounded independent work.
 - Route specialist findings directly to the responsible owner; involve the manager only for coordination, conflict, exhausted retries, or escalation.
 - Stop on a repeated failure without new evidence, a required approval, or ten automated correction attempts. A model change never resets the attempt count.
+- Apply `pull_request_policy`. Publish or update the PR targeting `main` after acceptance. For implemented candidates that end blocked after validation, publish a draft with the failed checks. Check the exact head revision and base branch and record the URL on the card. Keep delivery blocked until its gates pass. Obtain separate authorization to merge.
 - Never replace tool evidence with an agent assertion.
 - Require Aria quality review, Yuki architecture review, Sofia security review, then independent Product Owner acceptance before completion.
 - Preserve IDs, artifacts, findings, gate results, handoffs, and acceptance evidence for monitoring and traceability.

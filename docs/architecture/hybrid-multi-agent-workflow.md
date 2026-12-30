@@ -661,7 +661,7 @@ Required behavior:
 7. run independent reviews and correction loops.
 8. perform Product Owner acceptance.
 9. generate final evidence and acceptance reports.
-10. mark the work ready for pull request only after all mandatory conditions pass.
+10. Publish or update the pull request targeting `main` after acceptance and record its URL. Publish verified blocked candidates as drafts with their blockers. A draft preserves the candidate for review and leaves delivery blocked. Merge requires separate authorization.
 
 ### 12.3 Refine
 

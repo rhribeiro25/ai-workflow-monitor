@@ -427,14 +427,14 @@ outputs = ["docs/reports/<task-id>/<workflow-execution-id>/acceptance-report.md"
 
 [[stages]]
 id = "pull_request_readiness"
-name = "Pull request readiness"
+name = "Publish pull request to main"
 agent = "workflow_manager"
 skill = "hybrid-workflow-orchestration"
 mode = "deterministic"
 depends_on = ["acceptance_report"]
 condition = "acceptance-approved"
 mandatory = true
-outputs = ["pull-request-evidence-bundle", "ready-for-pr"]
+outputs = ["pull-request-evidence-bundle", "pull-request-url", "ready-for-pr"]
 
 [[stages]]
 id = "cicd"
@@ -500,7 +500,15 @@ completion_requires = [
   "all-required-reviews-complete",
   "no-unresolved-blocking-findings",
   "acceptance-report-created",
+  "pull-request-to-main-recorded",
 ]
+
+[pull_request_policy]
+base_branch = "main"
+required_for_implementation_completion = true
+reuse_existing = true
+blocked_validation = "draft"
+merge = "separate-authorization"
 
 [correction_policy]
 maximum_automated_attempts = 10
