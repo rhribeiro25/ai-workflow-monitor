@@ -10,6 +10,7 @@ All files under `docs/` must be written in English. The executable policy is def
 ## Architecture
 
 - [Hybrid Multi-Agent Workflow Architecture](architecture/hybrid-multi-agent-workflow.md)
+- [ADR-004 — Hexagonal packages for the monitoring application](architecture/decisions/ADR-004-hexagonal-package-structure.md)
 - [ADR-001 — Context, Artifact, and Checkpoint Boundary](architecture/decisions/ADR-001-context-artifacts-and-checkpoints.md)
 - [ADR-002 — Governed Memory and Consolidation](architecture/decisions/ADR-002-governed-memory-and-consolidation.md)
 - [ADR-003 — Versioned Skill Lifecycle and Independent Evaluation](architecture/decisions/ADR-003-versioned-skill-lifecycle.md)

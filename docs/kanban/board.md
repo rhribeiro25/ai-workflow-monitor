@@ -1,6 +1,6 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-30T14:57:52Z`
+Generated at: `2026-12-30T15:38:53Z`
 
 ## BACKLOG — 46
 
@@ -51,9 +51,9 @@ Generated at: `2026-12-30T14:57:52Z`
 - [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
 - [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
 
-## READY — 0
+## READY — 1
 
-_No tasks._
+- [AWM-050](tasks/AWM-050.md) — Migrate the existing monitor to bounded-context hexagonal packages
 
 ## IN_PROGRESS — WIP 0/3
 

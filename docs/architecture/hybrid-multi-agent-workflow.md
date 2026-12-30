@@ -118,6 +118,8 @@ The workflow orchestrator and AI Agent Monitoring Platform are separate systems.
 
 ### 4.3 Context map
 
+The monitoring application follows the [hexagonal package decision](decisions/ADR-004-hexagonal-package-structure.md). That decision governs delivery packages for the monitoring application. The orchestration context map below governs workflow authority and collaboration.
+
 - Product Definition supplies accepted requirements to Workflow Orchestration through a published artifact contract.
 - Workflow Orchestration assigns work to Engineering Execution and consumes immutable execution results.
 - Quality Assurance consumes requirements, changes, and execution evidence independently; it publishes findings and gate decisions.
