@@ -39,6 +39,7 @@ dependencies {
 	testImplementation("org.springframework.boot:spring-boot-starter-flyway-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-webflux-test")
 	testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
+	testImplementation("com.tngtech.archunit:archunit-junit6:1.5.1")
 	testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test")
 	testCompileOnly("org.projectlombok:lombok")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -53,4 +54,21 @@ kotlin {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+}
+
+tasks.test {
+	useJUnitPlatform { excludeEngines("archunit") }
+}
+
+val archTest = tasks.register<Test>("archTest") {
+	group = "verification"
+	description = "Verify domain isolation and detect production package cycles."
+	testClassesDirs = sourceSets.test.get().output.classesDirs
+	classpath = sourceSets.test.get().runtimeClasspath
+	useJUnitPlatform { includeEngines("archunit") }
+	systemProperty("architecture.mainClasses", sourceSets.main.get().output.classesDirs.asPath)
+}
+
+tasks.check {
+	dependsOn(archTest)
 }
