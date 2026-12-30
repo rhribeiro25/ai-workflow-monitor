@@ -35,6 +35,18 @@ class WorkflowValidationTest(unittest.TestCase):
     def test_repository_workflow_is_valid(self) -> None:
         self.assertEqual([], self.validator.validate_workflow(WORKFLOW_PATH, REPO_ROOT))
 
+    def test_implementation_pull_request_must_target_main(self):
+        for old, new in [
+            ('[pull_request_policy]', '[disabled_pull_request_policy]'),
+            ('base_branch = "main"', 'base_branch = "other"'),
+            ('blocked_validation = "draft"', 'blocked_validation = "ready"'),
+            ('"pull-request-to-main-recorded",', ''),
+        ]:
+            with self.subTest(change=old):
+                self.assertIn(old, self.valid_text)
+                errors = self.validate_text(self.valid_text.replace(old, new))
+                self.assertTrue(any("pull_request_policy" in error for error in errors), errors)
+
     def test_same_task_implementation_is_required(self):
         invalid = self.valid_text.replace("preserve_task_id_for_implementation = true",
                                           "preserve_task_id_for_implementation = false")
