@@ -1,6 +1,6 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-30T11:00:58Z`
+Generated at: `2026-12-30T11:22:32Z`
 
 ## BACKLOG — 45
 
@@ -12,7 +12,7 @@ Generated at: `2026-12-30T11:00:58Z`
 - [AWM-006](tasks/AWM-006.md) — Recover missed events — **BLOCKED**
 - [AWM-007](tasks/AWM-007.md) — Decide monitoring-delivery health visibility
 - [AWM-008](tasks/AWM-008.md) — Make the application context test database-independent — **BLOCKED**
-- [AWM-009](tasks/AWM-009.md) — Add PostgreSQL integration-test source set
+- [AWM-010](tasks/AWM-010.md) — Add executable hexagonal ArchUnit gate — **BLOCKED**
 - [AWM-011](tasks/AWM-011.md) — Configure the 95% Kotlin coverage gate — **BLOCKED**
 - [AWM-012](tasks/AWM-012.md) — Spike Detekt compatibility on Kotlin 2.4.21/JDK 25 — **BLOCKED**
 - [AWM-013](tasks/AWM-013.md) — Configure the selected Detekt gate — **BLOCKED**
@@ -52,7 +52,7 @@ Generated at: `2026-12-30T11:00:58Z`
 
 ## READY — 1
 
-- [AWM-010](tasks/AWM-010.md) — Add executable hexagonal ArchUnit gate
+- [AWM-009](tasks/AWM-009.md) — Add PostgreSQL integration-test source set
 
 ## IN_PROGRESS — WIP 0/3
 

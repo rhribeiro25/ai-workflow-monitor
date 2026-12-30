@@ -388,9 +388,9 @@ Completion requires RED, GREEN and refactor evidence, passing mandatory checks i
 
 ### Foundation gate prerequisites
 
-The owner approved POLICY-008 on 2026-12-29. [AWM-008 test evidence](../reports/AWM-008/context-20261229T152218Z/gate-result.md) verifies the isolated test commit `d3a9e21f07ed1925368114cd4f614dd8e6de1f8b`. This approval covers AWM-011 through AWM-014. On 2026-12-30 the owner accepted the AWM-008 context fix for AWM-010 under POLICY-010. The outstanding automated checks on AWM-008 remain open. AWM-013 also requires the version and compatibility evidence from AWM-012. All other dependencies are unchanged.
+The owner approved POLICY-008 on 2026-12-29. [AWM-008 test evidence](../reports/AWM-008/context-20261229T152218Z/gate-result.md) verifies the isolated test commit `d3a9e21f07ed1925368114cd4f614dd8e6de1f8b`. This approval covers AWM-011 through AWM-014. On 2026-12-30 the owner accepted the AWM-008 context fix for AWM-010 under POLICY-010. Under POLICY-009 on 2026-12-30 the owner also approved this same baseline for AWM-009. The outstanding automated checks on AWM-008 remain open. AWM-013 also requires the version and compatibility evidence from AWM-012. All other dependencies are unchanged.
 
-For AWM-010 through AWM-014, allocate the normal isolated checkout from main. If the context fix is absent, apply only the verified test commit there with `git cherry-pick -x d3a9e21f07ed1925368114cd4f614dd8e6de1f8b`. If equivalent changes are already present, verify them directly. Resolve any conflicts before proceeding. Run `./gradlew test --tests '*AiWorkflowMonitorApplicationTests'` and `./gradlew check` to confirm the baseline. Coordinate shared Gradle files and keep each gate's own RED test and evidence.
+For AWM-009 through AWM-014, allocate the normal isolated checkout from main. If the context fix is absent, apply only the verified test commit there with `git cherry-pick -x d3a9e21f07ed1925368114cd4f614dd8e6de1f8b`. If equivalent changes are already present, verify them directly. Resolve any conflicts before proceeding. Run `./gradlew test --tests '*AiWorkflowMonitorApplicationTests'` and `./gradlew check` to confirm the baseline. Coordinate shared Gradle files and keep each gate's own RED test and evidence.
 
 This changes eligibility to start gate setup only. All mandatory gates, including 95% line coverage, static analysis and dependency scanning, independent reviews and Product Owner acceptance still apply. Revalidate on the combined candidate before closing any affected task.
 
@@ -413,9 +413,9 @@ This changes eligibility to start gate setup only. All mandatory gates, includin
 
 - **Outcome:** `integrationTest` executes a minimal PostgreSQL Testcontainers/R2DBC connectivity test independently from unit tests.
 - **Traceability:** refinement Section 15; workflow integration gate.
-- **Dependencies / parallelization:** AWM-008; parallel with AWM-010, AWM-011, AWM-012, AWM-014, and AWM-015 after AWM-008.
+- **Dependencies / parallelization:** Use the [owner-accepted AWM-008 test commit](#foundation-gate-prerequisites) under POLICY-009. Coordinate shared Gradle files with the other foundation gates.
 - **Owner / scope:** integration-test engineer; Gradle test configuration and integration-test sources.
-- **Technology and architecture constraints:** Spring Boot Test, WebTestClient where needed, Testcontainers PostgreSQL managed by the Spring Boot dependency set.
+- **Technology and architecture constraints:** Spring Boot Test, WebTestClient where needed, Testcontainers PostgreSQL managed by the Spring Boot dependency set. POLICY-009 authorizes the integration-only module, disposable containers and the existing Docker group for the test process.
 - **Design patterns:** none; infrastructure test harness.
 - **RED test:** `./gradlew integrationTest` initially fails because the task/source set does not exist.
 - **Commands:** `./gradlew integrationTest`; `./gradlew test integrationTest`.
