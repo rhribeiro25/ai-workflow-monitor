@@ -1,8 +1,8 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-30T11:08:47Z`
+Generated at: `2026-12-30T11:22:32Z`
 
-## BACKLOG — 46
+## BACKLOG — 45
 
 - [AWM-001](tasks/AWM-001.md) — Enforce project access for local owners and write-only producers — **BLOCKED**
 - [AWM-002](tasks/AWM-002.md) — Apply retention windows and scoped history deletion and export rules — **BLOCKED**
@@ -12,7 +12,6 @@ Generated at: `2026-12-30T11:08:47Z`
 - [AWM-006](tasks/AWM-006.md) — Recover missed events — **BLOCKED**
 - [AWM-007](tasks/AWM-007.md) — Decide monitoring-delivery health visibility
 - [AWM-008](tasks/AWM-008.md) — Make the application context test database-independent — **BLOCKED**
-- [AWM-009](tasks/AWM-009.md) — Add PostgreSQL integration-test source set
 - [AWM-010](tasks/AWM-010.md) — Add executable hexagonal ArchUnit gate — **BLOCKED**
 - [AWM-011](tasks/AWM-011.md) — Configure the 95% Kotlin coverage gate — **BLOCKED**
 - [AWM-012](tasks/AWM-012.md) — Spike Detekt compatibility on Kotlin 2.4.21/JDK 25 — **BLOCKED**
@@ -51,9 +50,9 @@ Generated at: `2026-12-30T11:08:47Z`
 - [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
 - [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
 
-## READY — 0
+## READY — 1
 
-_No tasks._
+- [AWM-009](tasks/AWM-009.md) — Add PostgreSQL integration-test source set
 
 ## IN_PROGRESS — WIP 0/3
 
