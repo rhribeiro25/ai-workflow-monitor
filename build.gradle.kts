@@ -54,3 +54,33 @@ kotlin {
 tasks.withType<Test> {
 	useJUnitPlatform()
 }
+
+val integration = sourceSets.create("integrationTest")
+configurations[integration.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
+configurations[integration.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
+
+dependencies {
+	add(integration.implementationConfigurationName, sourceSets.main.get().output)
+	add(integration.implementationConfigurationName, "org.testcontainers:testcontainers-postgresql")
+}
+
+tasks.register<Test>("integrationTest") {
+	group = "verification"
+	description = "Verify R2DBC connectivity against disposable PostgreSQL."
+	testClassesDirs = integration.output.classesDirs
+	classpath = integration.runtimeClasspath
+	shouldRunAfter(tasks.test)
+	// A cached pass cannot establish connectivity to a fresh container.
+	outputs.upToDateWhen { false }
+}
+
+// Kover is supplied by the coverage gate. Its default JVM scope treats custom test suites as production.
+pluginManager.withPlugin("org.jetbrains.kotlinx.kover") {
+	extensions.getByName("kover").withGroovyBuilder {
+		"currentProject" {
+			"sources" {
+				getProperty("excludedSourceSets").withGroovyBuilder { "add"(integration.name) }
+			}
+		}
+	}
+}
