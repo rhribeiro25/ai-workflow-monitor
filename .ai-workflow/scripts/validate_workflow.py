@@ -239,6 +239,24 @@ def validate_definition(data: dict[str, Any], repo_root: Path) -> list[str]:
         if not stage.get("outputs"):
             errors.append(f"stage '{stage_id}' has no declared outputs")
 
+    pr_policy = data.get("pull_request_policy")
+    if pr_policy != {
+        "base_branch": "main",
+        "required_for_implementation_completion": True,
+        "reuse_existing": True,
+        "blocked_validation": "draft",
+        "merge": "separate-authorization",
+    }:
+        errors.append("pull_request_policy must require a PR to main and keep blocked runs in draft")
+    pr_stage = stage_by_id.get("pull_request_readiness", {})
+    if ("pull-request-url" not in (pr_stage.get("outputs") or [])
+            or pr_stage.get("condition") != "acceptance-approved"
+            or pr_stage.get("mandatory") is not True):
+        errors.append("pull_request_policy requires a mandatory publication stage after acceptance")
+    completion = data.get("acceptance_policy", {}).get("completion_requires", [])
+    if "pull-request-to-main-recorded" not in completion:
+        errors.append("pull_request_policy requires the PR to main to be recorded before completion")
+
     errors.extend(_validate_routing(data.get("model_routing"), stage_by_id))
     cycle = _detect_cycle(dependencies)
     if cycle:

@@ -1,7 +1,7 @@
 # Read Me First
 The following was discovered as part of building this project:
 
-* The original package name 'br.com.rhribeiro.ai-workflow-monitor' is invalid and this project uses 'br.com.rhribeiro.ai_workflow_monitor' instead.
+* The monitoring application uses the `com.agentmonitoring` package root.
 
 # Getting Started
 

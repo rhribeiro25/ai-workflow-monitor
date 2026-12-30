@@ -163,3 +163,8 @@ For [AWM-011 through AWM-014](../kanban/product-discovery-input-tasks.md#foundat
 
 Runtime evidence must exclude credentials, environment values, raw prompt/response bodies, and unbounded tool output.
 
+
+
+## Implementation pull requests
+
+The implementation workflow must record a PR targeting `main` before completion. Publish the exact verified task revision, or reuse the existing PR for that task branch. Record the URL on the task card and verify the base and head. A completed implementation with failing or unavailable mandatory gates uses a draft PR with explicit blockers. Its task remains blocked. Only accepted work is marked ready for review. A merge requires separate authorization.

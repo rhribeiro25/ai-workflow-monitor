@@ -146,6 +146,8 @@ Do not introduce a generic `MonitoringManager`, one repository per table, or a G
 
 ## 7. Hexagonal boundaries
 
+Follow the [target package structure and dependency rules](../architecture/decisions/ADR-004-hexagonal-package-structure.md) for the monitoring application. [AWM-050](tasks/AWM-050.md) covers the migration of the existing code to `com.agentmonitoring`. The context map above continues to define ownership.
+
 ### Driving ports
 
 Names are conceptual and must be finalized per story:

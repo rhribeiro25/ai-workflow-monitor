@@ -708,3 +708,16 @@ These tasks produce implementation-ready refinements; they do not implement prod
 - Maximum parallel execution remains three and requires non-overlapping ownership/worktrees.
 - The authoritative cards are `docs/kanban/tasks/AWM-001.md` through `AWM-027.md`; state, blockers, decisions, timestamps, and transitions are maintained by the deterministic Kanban command.
 - AWM-001 through AWM-006 have approved answers. STORY-001 still needs bounded scope, acceptance criteria and agreed event semantics.
+
+### AWM-050 — Migrate the existing monitor to bounded-context hexagonal packages
+
+- **Outcome:** The existing Spring application and domain policies use the package layout in [ADR-004](../architecture/decisions/ADR-004-hexagonal-package-structure.md) with behavior preserved.
+- **Traceability:** [AWM-050](tasks/AWM-050.md), technical dossier Sections 5, 7 and 15, and the original AWM-001, AWM-002, AWM-004, AWM-005 and AWM-006 policy tests.
+- **Dependencies:** Use the integrated ArchUnit gate from AWM-010 and the AWM-013 Detekt configuration. Confirm the current Detekt baseline before moving files. Preserve the AWM-014 findings and all mandatory gates.
+- **Owner and isolation:** Kotlin developer on `task/AWM-050` via the repository worktree allocator. Scope covers existing Kotlin source sets, package references and architecture tests, plus any required bootstrap or package-rule configuration.
+- **Design:** Package by context using the ADR migration map. Preserve current policy interfaces and thin framework boundaries. Use existing Spring Boot, Kotlin and ArchUnit. No new dependency or design pattern is needed for the moves.
+- **RED:** Add the target package assertions and run `./gradlew archTest`. Confirm that the legacy layout fails. Use disposable fixtures to show that domain infrastructure references, application-to-adapter references and package cycles are rejected.
+- **GREEN and REFACTOR:** Move the entry point, existing policies and tests. Update the composition root and package selectors. Remove the obsolete Detekt naming allowance. Keep package moves separate from behavior changes so the patch can be reverted cleanly.
+- **Verification:** Run `./gradlew assemble test archTest integrationTest detekt check koverVerify` and `./gradlew dependencyCheckAnalyze`. Confirm bootstrap runs the real entry point, OpenAPI JSON remains available, PostgreSQL connectivity passes and production bytecode has no old root. Preserve the existing 95% coverage gate.
+- **Acceptance:** Production code uses only packages needed by the first slice. Domain isolation and cycle checks have both positive and negative evidence. Canonical event, API and storage contracts are unchanged. Final acceptance requires the mandatory gates, independent reviews and Product Owner evidence. Open a PR targeting `main` and record it on the card.
+- **Budget:** 60 minutes of AI execution for one package migration. Provider changes, new context behavior, boundary APIs, new modules and unrelated security remediation are outside this slice.
