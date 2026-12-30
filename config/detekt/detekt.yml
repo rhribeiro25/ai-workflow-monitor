@@ -1,4 +1,0 @@
-naming:
-  PackageNaming:
-    # Allow the existing application root and keep Detekt's default segment rules elsewhere.
-    packagePattern: '^(?:[a-z]+|br\.com\.rhribeiro\.ai_workflow_monitor)(?:\.[a-z][A-Za-z0-9]*)*$'
