@@ -42,7 +42,7 @@ Every task below owns one observable outcome and keeps RED, GREEN, and REFACTOR 
 ```mermaid
 flowchart TD
     A8[AWM-008 accepted] --> A28[AWM-028 Module boundaries]
-    A8 --> A10[AWM-010 ArchUnit gate]
+    Context[AWM-008 context fix accepted for AWM-010] --> A10[AWM-010 ArchUnit gate]
     Green[AWM-008 verified test baseline] --> A11[AWM-011 Coverage gate]
     Green --> A12[AWM-012 Detekt compatibility]
     A12 --> A13[AWM-013 Detekt gate]
@@ -83,7 +83,7 @@ flowchart TD
     A45 --> A46
 ```
 
-The [verified AWM-008 test baseline](product-discovery-input-tasks.md#foundation-gate-prerequisites) permits AWM-011, AWM-012 and AWM-014 to start. AWM-013 requires that baseline and AWM-012's compatibility result. AWM-010 and AWM-028 still require AWM-008 acceptance. The readiness exception does not waive any acceptance gate.
+The [verified AWM-008 test baseline](product-discovery-input-tasks.md#foundation-gate-prerequisites) permits AWM-011, AWM-012 and AWM-014 to start. AWM-013 requires that baseline and AWM-012's compatibility result. The owner accepted the AWM-008 context fix for AWM-010 under POLICY-010. AWM-028 still requires full AWM-008 acceptance. The readiness exception does not waive any acceptance gate.
 
 ## 3. Reused foundation tasks
 
@@ -293,7 +293,7 @@ Existing AWM-009 provides PostgreSQL Testcontainers when a database boundary bec
 
 ## 7. P0 integration and release order
 
-1. Use the verified AWM-008 test baseline for AWM-011 through AWM-014, respecting AWM-012 before AWM-013. Revalidate AWM-008 with the required gates. Only after acceptance may AWM-010 and AWM-028 proceed.
+1. Use the verified AWM-008 test baseline for AWM-011 through AWM-014, respecting AWM-012 before AWM-013. Revalidate AWM-008 with the required gates. AWM-010 can use the owner-accepted context fix. AWM-028 waits for full acceptance.
 2. Integrate module/build foundations before schema cards to avoid repeated Gradle conflicts.
 3. Integrate schemas in identity, artifact/retrieval, then handoff order.
 4. Integrate domain and adapters only after their schemas are on the base revision; rebase each dependent worktree before validation.

@@ -388,9 +388,9 @@ Completion requires RED, GREEN and refactor evidence, passing mandatory checks i
 
 ### Foundation gate prerequisites
 
-The owner approved POLICY-008 on 2026-12-29. [AWM-008 test evidence](../reports/AWM-008/context-20261229T152218Z/gate-result.md) verifies the isolated test commit `d3a9e21f07ed1925368114cd4f614dd8e6de1f8b`. Only AWM-011 through AWM-014 may use this passing context baseline before AWM-008 acceptance. AWM-013 also requires the version and compatibility evidence from AWM-012. All other dependencies are unchanged.
+The owner approved POLICY-008 on 2026-12-29. [AWM-008 test evidence](../reports/AWM-008/context-20261229T152218Z/gate-result.md) verifies the isolated test commit `d3a9e21f07ed1925368114cd4f614dd8e6de1f8b`. This approval covers AWM-011 through AWM-014. On 2026-12-30 the owner accepted the AWM-008 context fix for AWM-010 under POLICY-010. The outstanding automated checks on AWM-008 remain open. AWM-013 also requires the version and compatibility evidence from AWM-012. All other dependencies are unchanged.
 
-For these four tasks, allocate the normal isolated checkout from main. If the context fix is absent, apply only the verified test commit there with `git cherry-pick -x d3a9e21f07ed1925368114cd4f614dd8e6de1f8b`. If equivalent changes are already present, verify them directly. Resolve any conflicts before proceeding. Run `./gradlew test --tests '*AiWorkflowMonitorApplicationTests'` and `./gradlew check` to confirm the baseline. Coordinate shared Gradle files and keep each gate's own RED test and evidence.
+For AWM-010 through AWM-014, allocate the normal isolated checkout from main. If the context fix is absent, apply only the verified test commit there with `git cherry-pick -x d3a9e21f07ed1925368114cd4f614dd8e6de1f8b`. If equivalent changes are already present, verify them directly. Resolve any conflicts before proceeding. Run `./gradlew test --tests '*AiWorkflowMonitorApplicationTests'` and `./gradlew check` to confirm the baseline. Coordinate shared Gradle files and keep each gate's own RED test and evidence.
 
 This changes eligibility to start gate setup only. All mandatory gates, including 95% line coverage, static analysis and dependency scanning, independent reviews and Product Owner acceptance still apply. Revalidate on the combined candidate before closing any affected task.
 
@@ -428,9 +428,9 @@ This changes eligibility to start gate setup only. All mandatory gates, includin
 
 - **Outcome:** `archTest` enforces initial domain framework isolation and package-cycle rules.
 - **Traceability:** refinement Sections 7 and 15; DEC-011.
-- **Dependencies / parallelization:** AWM-008; parallel with other foundation gates.
+- **Dependencies / parallelization:** Owner-accepted [AWM-008 context fix](#foundation-gate-prerequisites) under POLICY-010. Parallel with other foundation gates.
 - **Owner / scope:** architecture-test engineer; Gradle architecture test configuration and architecture-test sources.
-- **Technology and architecture constraints:** ArchUnit JUnit integration `1.5.1`; rules target real packages and production classes only.
+- **Technology and architecture constraints:** Use `com.tngtech.archunit:archunit-junit6:1.5.1` for the architecture test suite only (ARCHUNIT-010). Rules target real packages and production classes only.
 - **Design patterns:** none; executable architecture policy.
 - **RED test:** `./gradlew archTest` initially fails because the task/rules do not exist; a representative forbidden dependency must be caught during development.
 - **Commands:** `./gradlew archTest`; `./gradlew test archTest`.
