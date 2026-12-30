@@ -1,8 +1,8 @@
 # AI Workflow Monitor — Kanban
 
-Generated at: `2026-12-30T15:38:54Z`
+Generated at: `2026-12-30T15:43:33Z`
 
-## BACKLOG — 46
+## BACKLOG — 47
 
 - [AWM-001](tasks/AWM-001.md) — Enforce project access for local owners and write-only producers — **BLOCKED**
 - [AWM-002](tasks/AWM-002.md) — Apply retention windows and scoped history deletion and export rules — **BLOCKED**
@@ -50,14 +50,15 @@ Generated at: `2026-12-30T15:38:54Z`
 - [AWM-044](tasks/AWM-044.md) — Implement validated handoff creation
 - [AWM-045](tasks/AWM-045.md) — Implement handoff acknowledgement and rejection
 - [AWM-046](tasks/AWM-046.md) — Verify end-to-end handoff isolation and projections
+- [AWM-050](tasks/AWM-050.md) — Migrate the existing monitor to bounded-context hexagonal packages — **BLOCKED**
 
 ## READY — 0
 
 _No tasks._
 
-## IN_PROGRESS — WIP 1/3
+## IN_PROGRESS — WIP 0/3
 
-- [AWM-050](tasks/AWM-050.md) — Migrate the existing monitor to bounded-context hexagonal packages
+_No tasks._
 
 ## VALIDATION — WIP 0/3
 
